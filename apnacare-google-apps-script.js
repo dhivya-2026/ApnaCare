@@ -30,7 +30,6 @@
 
 var CONFIG = {
   SPREADSHEET_ID: "1W3qIeqYaQQ5qt02x6JKjy7VcQPRRMaw0cHvePg1Vu7A", // Optional if script is bound directly to the sheet
-  DB_SECRET: (typeof PropertiesService !== "undefined" && PropertiesService.getScriptProperties && PropertiesService.getScriptProperties().getProperty("APNACARE_DB_SECRET")) || "apnacare-ops-secret-2026",
   SYSTEM_NAME: "LifeSakhi Digital Operations",
   DEFAULT_ENVIRONMENT: "production",
   TIMEZONE: "Asia/Kolkata",
@@ -139,29 +138,24 @@ var TAB_HEADERS = {
 
   Booking_Leads: [
     "received_at", "booking_ref", "visitor_id", "session_id", "customer_name", "mobile", "email",
-    "service_id", "service_name", "city", "location_address", "start_date", "start_time",
-    "duration_days", "preferred_language", "special_notes", "promo_code", "base_price",
-    "discount", "gst", "total_amount", "booking_status", "follow_up_status", "lead_source",
-    "page_path", "source_environment",
-    "airtable_synced", "jira_synced", "jira_issue_key",
-    "domain", "form_version", "pricing_version", "service_area", "recipients_summary",
-    "recurrence", "structured_responses", "clinical_review_required", "consent_recorded"
+    "domain", "service_id", "service_name", "city", "service_area", "location_address",
+    "start_date", "start_time", "duration_days", "recurrence", "preferred_language",
+    "recipients_count", "recipient_summary", "pickup_location", "drop_location",
+    "travel_type", "emergency_contact", "structured_responses", "special_notes",
+    "clinical_review_required", "consent_recorded", "form_version", "pricing_version",
+    "promo_code", "base_price", "discount", "gst", "total_amount",
+    "booking_status", "follow_up_status", "lead_source", "page_path", "source_environment",
+    "airtable_synced", "jira_synced", "jira_issue_key"
   ],
 
   Technology_Enquiries: [
-    "received_at", "enquiry_id", "visitor_id", "session_id", "enquiry_intent", "customer_name",
-    "phone", "email", "city", "person_requiring_support", "age_group", "living_arrangement",
-    "primary_concern", "required_technology", "proposed_bundle", "existing_devices",
-    "human_care_combination", "preferred_consultation_method", "message", "lead_status",
+    "received_at", "enquiry_id", "visitor_id", "session_id", "enquiry_intent",
+    "customer_name", "phone", "email", "city", "person_requiring_support",
+    "age_group", "living_arrangement", "primary_concern", "required_technology",
+    "proposed_bundle", "existing_devices", "human_care_combination",
+    "preferred_consultation_method", "message", "lead_status", "follow_up_status",
     "page_path", "source_environment", "airtable_synced", "jira_synced", "jira_issue_key"
   ],
-
-  Ops_Users: ["id", "email", "full_name", "phone", "city", "account_status", "updated_at", "record_json"],
-  Ops_Attendants: ["id", "email", "full_name", "phone", "city", "verification_status", "account_status", "updated_at", "record_json"],
-  Ops_Bookings: ["id", "user_id", "customer_name", "service_category", "city", "booking_status", "assigned_attendant_id", "start_date", "updated_at", "record_json"],
-  Ops_Assignments: ["id", "booking_id", "attendant_id", "assignment_status", "updated_at", "record_json"],
-  Ops_Attendance: ["id", "booking_id", "attendant_id", "attendance_status", "check_in_time", "check_out_time", "record_json"],
-  Ops_Config: ["key", "version", "updated_at", "config_json"],
 
   Callback_Enquiries: [
     "received_at", "enquiry_id", "visitor_id", "session_id", "name", "phone", "service",
@@ -2107,13 +2101,6 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
-    // Handle Server-Side Operations DAL Actions (from src/server/auth/sheets-dal.ts)
-    if (rawPayload.action && OPS_DAL_ACTIONS[rawPayload.action]) {
-      var dalResult = handleOperationsDalAction(ss, rawPayload);
-      return ContentService.createTextOutput(JSON.stringify(dalResult))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-
     var receivedAt = normalizeTimestamp(new Date());
     var p = enrichPayload(rawPayload, receivedAt);
     var writeResults = [];
@@ -2129,10 +2116,10 @@ function doPost(e) {
     // A. VERIFIED BOOKING SUBMISSION (Requires customer contact info + explicit submission)
     var isVerifiedBooking = (
       leadType === "BOOKING" ||
-      evtName === "booking_submitted" ||
       evtName === "universal_booking_submitted" ||
+      evtName === "booking_submitted" ||
       evtName === "booking_submit" ||
-      (evtName.includes("booking") && (p.form_status === "submitted" || p.booking_status === "Confirmed"))
+      (evtName.includes("booking") && (p.form_status === "submitted" || p.booking_status === "Confirmed" || p.booking_status === "Submitted"))
     ) && Boolean((p.name || p.customer_name) && (p.mobile || p.phone));
 
     if (isVerifiedBooking) {
@@ -2146,9 +2133,7 @@ function doPost(e) {
       p.start_time = p.time || p.start_time || "";
       p.duration_days = p.duration || p.duration_days || 1;
       p.special_notes = p.custom_notes || p.notes || p.special_notes || "";
-      p.recipients_summary = p.recipient_summary || p.recipients_summary || "";
-      p.structured_responses = p.structured_responses || "";
-      p.booking_status = p.booking_status || "Submitted";
+      p.booking_status = p.booking_status || "New Request";
       p.follow_up_status = p.follow_up_status || "Pending Coordinator Review";
 
       var airtableOk = pushLeadToAirtable({
@@ -2159,7 +2144,7 @@ function doPost(e) {
         City: p.city,
         LeadType: "Booking",
         ReferenceID: p.booking_ref,
-        Details: "Start: " + p.start_date + " " + p.start_time + " | Duration: " + p.duration_days + " days | Amount: ₹" + p.total_amount + " | Notes: " + p.special_notes,
+        Details: "Domain: " + (p.domain || "care-and-services") + " | Start: " + p.start_date + " " + p.start_time + " | Duration: " + p.duration_days + " | Amount: " + p.total_amount + " | Notes: " + p.special_notes,
         PagePath: p.page_path || "/booking",
         Timestamp: p.received_at,
         SourceEnvironment: p.source_environment || "production"
@@ -2174,7 +2159,7 @@ function doPost(e) {
         City: p.city,
         LeadType: "Booking",
         ReferenceID: p.booking_ref,
-        Details: "Start: " + p.start_date + " " + p.start_time + " | Duration: " + p.duration_days + " days | Amount: ₹" + p.total_amount + " | Address: " + p.location_address + " | Notes: " + p.special_notes,
+        Details: "Domain: " + (p.domain || "care-and-services") + " | Start: " + p.start_date + " " + p.start_time + " | Duration: " + p.duration_days + " | Address: " + p.location_address + " | Responses: " + (p.structured_responses || "") + " | Notes: " + p.special_notes,
         PagePath: p.page_path || "/booking",
         Timestamp: p.received_at,
         SourceEnvironment: p.source_environment || "production"
@@ -2187,30 +2172,31 @@ function doPost(e) {
       sendBookingAlertEmail(p);
     }
 
-    // A2. TECHNOLOGY CONSULTATION & ASSISTED LIVING TECH ENQUIRY
+    // A2. ASSISTED LIVING TECHNOLOGY DISCOVERY & CONSULTATION ENQUIRIES
     else if (
       leadType === "TECHNOLOGY_CONSULTATION" ||
       evtName === "assisted_living_tech_enquiry" ||
-      evtName === "technology_request"
+      p.event_type === "technology_discovery" ||
+      p.event_type === "technology_request"
     ) {
       p.lead_type = "TECHNOLOGY_CONSULTATION";
       p.enquiry_id = p.enquiry_id || p.booking_ref || ("TECH-" + Date.now().toString(36).toUpperCase().slice(-6));
       p.lead_id = p.enquiry_id;
       p.customer_name = p.customer_name || p.name || "";
       p.phone = p.phone || p.mobile || "";
-      p.service_or_requirement = p.required_technology || p.service_name || p.proposed_bundle || "Assisted Living Technology";
-      p.lead_status = "New Technology Enquiry";
-      p.follow_up_status = "Pending Coordinator Review";
+      p.service_or_requirement = p.required_technology || p.proposed_bundle || p.service_name || "Assisted Living Technology";
+      p.lead_status = p.lead_status || "New";
+      p.follow_up_status = p.follow_up_status || "Technology Consultation Due";
 
       var techAirtableOk = pushLeadToAirtable({
         Name: p.customer_name,
         Phone: p.phone,
         Email: p.email,
         Service: p.service_or_requirement,
-        City: p.city || "Bengaluru",
+        City: p.city,
         LeadType: "Technology Consultation",
         ReferenceID: p.enquiry_id,
-        Details: "Intent: " + (p.enquiry_intent || "") + " | Concern: " + (p.primary_concern || "") + " | Human Pairing: " + (p.human_care_combination || ""),
+        Details: "Intent: " + (p.enquiry_intent || "") + " | Person: " + (p.person_requiring_support || "") + " | Concern: " + (p.primary_concern || "") + " | Human Care: " + (p.human_care_combination || ""),
         PagePath: p.page_path || "/offerings/assisted-living-technology",
         Timestamp: p.received_at,
         SourceEnvironment: p.source_environment || "production"
@@ -2222,10 +2208,10 @@ function doPost(e) {
         Phone: p.phone,
         Email: p.email,
         Service: p.service_or_requirement,
-        City: p.city || "Bengaluru",
+        City: p.city,
         LeadType: "Technology Consultation",
         ReferenceID: p.enquiry_id,
-        Details: "Intent: " + (p.enquiry_intent || "") + " | Bundle: " + (p.proposed_bundle || "None") + " | Notes: " + (p.message || ""),
+        Details: "Intent: " + (p.enquiry_intent || "") + " | Living: " + (p.living_arrangement || "") + " | Concern: " + (p.primary_concern || "") + " | Bundle: " + (p.proposed_bundle || "None"),
         PagePath: p.page_path || "/offerings/assisted-living-technology",
         Timestamp: p.received_at,
         SourceEnvironment: p.source_environment || "production"
@@ -2235,7 +2221,7 @@ function doPost(e) {
 
       writeResults.push(appendRowToTab(ss, "Technology_Enquiries", p));
       writeResults.push(appendRowToTab(ss, "Lead_Management", p));
-      sendCallbackAlertEmail(p);
+      sendTechnologyEnquiryAlertEmail(p);
     }
 
     // B. QUICK CALLBACK ENQUIRY
@@ -2748,7 +2734,7 @@ function enrichPayload(raw, receivedAt) {
 
   p.page_url = p.page_url || CONFIG.WEBSITE_URL;
   p.page_path = p.page_path || normalizeRoutePath(p.page_url);
-  p.page_title = p.page_title || "ApnaCare — Trusted Women Attendants";
+  p.page_title = p.page_title || "LifeSakhi — Empowering Women. Enriching Lives.";
   p.previous_page = p.previous_page || "(direct_entry)";
   p.referrer_url = p.referrer_url || "(direct_entry)";
 
@@ -2985,7 +2971,7 @@ function sendBookingAlertEmail(p) {
     '<!DOCTYPE html><html><body style="margin:0;padding:20px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;">',
     '<div style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 10px 25px rgba(0,0,0,0.06);">',
     '  <div style="background:linear-gradient(135deg,#064e3b 0%,#047857 100%);padding:26px 24px;color:#fff;">',
-    '    <span style="background:#10b981;color:#022c22;padding:4px 12px;border-radius:16px;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;">NEW APNACARE BOOKING</span>',
+    '    <span style="background:#10b981;color:#022c22;padding:4px 12px;border-radius:16px;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;">NEW LIFESAKHI BOOKING</span>',
     '    <h1 style="margin:10px 0 4px 0;font-size:22px;font-weight:800;">' + escapeHtml(ref) + ' — ' + escapeHtml(name) + '</h1>',
     '    <p style="margin:0;color:#a7f3d0;font-size:13px;font-weight:600;">' + escapeHtml(service) + ' · ' + escapeHtml(city) + '</p>',
     '  </div>',
@@ -3017,9 +3003,9 @@ function sendBookingAlertEmail(p) {
   recipients.forEach(function (em) {
     safeSendEmail({
       to: em,
-      subject: "⚡ [ApnaCare Booking] " + ref + " — " + name + " (" + city + ")",
+      subject: "⚡ [LifeSakhi Booking] " + ref + " — " + name + " (" + city + ")",
       htmlBody: html,
-      name: "ApnaCare Care Operations",
+      name: "LifeSakhi Care Operations",
       replyTo: (email && email.includes("@")) ? email : EMAIL_CONFIG.replyTo
     });
   });
@@ -3028,12 +3014,52 @@ function sendBookingAlertEmail(p) {
   if (email && email.includes("@")) {
     safeSendEmail({
       to: email,
-      subject: "Your ApnaCare Booking is Received — Ref: " + ref,
+      subject: "Your LifeSakhi Booking is Received — Ref: " + ref,
       htmlBody: html,
-      name: "ApnaCare",
+      name: "LifeSakhi",
       replyTo: EMAIL_CONFIG.replyTo
     });
   }
+}
+
+function sendTechnologyEnquiryAlertEmail(p) {
+  var id = p.enquiry_id || p.lead_id || "TECH-ENQ";
+  var name = p.customer_name || p.name || "Family Enquiry";
+  var phone = p.phone || p.mobile || "Not provided";
+  var city = p.city || "Bengaluru";
+  var tech = p.required_technology || p.proposed_bundle || "Assisted Living Technology";
+
+  var html = [
+    '<div style="max-width:600px;margin:0 auto;font-family:sans-serif;background:#fff;border-radius:12px;border:1px solid #cbd5e1;overflow:hidden;">',
+    '  <div style="background:#064e3b;padding:22px;color:#fff;">',
+    '    <span style="background:#10b981;color:#022c22;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:bold;">ASSISTED LIVING TECH ENQUIRY</span>',
+    '    <h2 style="margin:8px 0 2px 0;">' + escapeHtml(name) + ' — ' + escapeHtml(city) + '</h2>',
+    '    <p style="margin:0;color:#a7f3d0;font-size:12px;">' + escapeHtml(p.enquiry_intent || "Technology Consultation") + '</p>',
+    '  </div>',
+    '  <div style="padding:18px;">',
+    '    <table width="100%" style="border-collapse:collapse;">',
+    makeRow("enquiry_id", id, true),
+    makeRow("name", name, true),
+    makeRow("phone", phone, true),
+    makeRow("city", city),
+    makeRow("technologies", tech, true),
+    makeRow("proposed_bundle", p.proposed_bundle || "None"),
+    makeRow("human_care_pairing", p.human_care_combination || "Not specified"),
+    makeRow("consultation_method", p.preferred_consultation_method || "Video call"),
+    '    </table>',
+    '  </div>',
+    '</div>'
+  ].join('');
+
+  getUniqueRecipients(EMAIL_CONFIG.leadEmails).forEach(function (em) {
+    safeSendEmail({
+      to: em,
+      subject: "🤖 [LifeSakhi Tech Enquiry] " + id + " — " + name + " (" + city + ")",
+      htmlBody: html,
+      name: "LifeSakhi Assisted Living Tech Desk",
+      replyTo: EMAIL_CONFIG.replyTo
+    });
+  });
 }
 
 // =========================================================================================
@@ -3854,7 +3880,8 @@ function GET_REPORT_METRICS(reportType, periodKey, startDate, endDate, timezone)
       metrics.contacts = countRowsInDateRange(ss, "Contact_Submissions", startDate, endDate);
       metrics.partners = countRowsInDateRange(ss, "Partner_Applications", startDate, endDate);
       metrics.chatbots = countRowsInDateRange(ss, "Chatbot_Leads", startDate, endDate);
-      metrics.totalLeads = metrics.bookings + metrics.callbacks + metrics.contacts + metrics.partners + metrics.chatbots;
+      metrics.techEnquiries = countRowsInDateRange(ss, "Technology_Enquiries", startDate, endDate);
+      metrics.totalLeads = metrics.bookings + metrics.callbacks + metrics.contacts + metrics.partners + metrics.chatbots + metrics.techEnquiries;
     }
 
     return {
@@ -4528,242 +4555,3 @@ function LOG_LINKEDIN_POST_INTERACTION() {
 
 
 
-
-// =========================================================================================
-// SERVER-SIDE OPERATIONS DAL ENGINE (Synced with src/server/auth/sheets-dal.ts)
-// =========================================================================================
-var OPS_DAL_ACTIONS = {
-  findUserByEmail: true,
-  getUserById: true,
-  createUser: true,
-  updateUser: true,
-  getAllUsers: true,
-  findAttendantByEmail: true,
-  getAttendantById: true,
-  createAttendant: true,
-  updateAttendant: true,
-  getAllAttendants: true,
-  findAdminByEmail: true,
-  createBooking: true,
-  getAllBookings: true,
-  updateBooking: true,
-  createAssignment: true,
-  updateAssignmentStatus: true,
-  checkInAttendant: true,
-  checkOutAttendant: true,
-  saveBookingSystemConfig: true,
-  getBookingSystemConfig: true
-};
-
-function opsNormalizeEmailDomain(email) {
-  var e = String(email || "").trim().toLowerCase();
-  return e.replace("@apnacare.in", "@lifesakhi.in");
-}
-
-function opsReadAllRecords(ss, tabName) {
-  var sheet = getTab(ss, tabName);
-  if (!sheet) return [];
-  var lastRow = sheet.getLastRow();
-  var lastCol = sheet.getLastColumn();
-  if (lastRow < 2 || lastCol < 1) return [];
-  var values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
-  var jsonColIdx = lastCol - 1;
-  var records = [];
-  for (var i = 0; i < values.length; i++) {
-    var raw = values[i][jsonColIdx];
-    if (raw) {
-      try {
-        records.push({ rowIndex: i + 2, record: JSON.parse(raw) });
-      } catch (err) { }
-    }
-  }
-  return records;
-}
-
-function opsUpsertRecord(ss, tabName, idValue, summaryCols, recordObj) {
-  var sheet = getTab(ss, tabName);
-  if (!sheet) return null;
-  var headers = TAB_HEADERS[tabName] || [];
-  var row = [];
-  for (var i = 0; i < headers.length; i++) {
-    var h = headers[i];
-    if (h === "record_json" || h === "config_json") {
-      row.push(JSON.stringify(recordObj));
-    } else if (summaryCols[h] !== undefined) {
-      row.push(summaryCols[h]);
-    } else if (recordObj[h] !== undefined) {
-      row.push(recordObj[h]);
-    } else {
-      row.push("");
-    }
-  }
-
-  var existing = opsReadAllRecords(ss, tabName);
-  for (var r = 0; r < existing.length; r++) {
-    var cur = existing[r].record;
-    var curId = cur.user_id || cur.attendant_id || cur.booking_id || cur.assignment_id || cur.attendance_id || cur.key;
-    if (String(curId) === String(idValue)) {
-      sheet.getRange(existing[r].rowIndex, 1, 1, row.length).setValues([row]);
-      return recordObj;
-    }
-  }
-  sheet.appendRow(row);
-  return recordObj;
-}
-
-function handleOperationsDalAction(ss, payload) {
-  if (payload.secret !== CONFIG.DB_SECRET) {
-    return { success: false, error: "Unauthorized operations secret" };
-  }
-
-  var action = payload.action;
-  var now = new Date().toISOString();
-
-  // Users
-  if (action === "findUserByEmail") {
-    var targetEmail = opsNormalizeEmailDomain(payload.email);
-    var users = opsReadAllRecords(ss, "Ops_Users");
-    for (var i = 0; i < users.length; i++) {
-      if (opsNormalizeEmailDomain(users[i].record.email) === targetEmail) {
-        return { success: true, data: users[i].record };
-      }
-    }
-    return { success: true, data: null };
-  }
-  if (action === "getUserById") {
-    var usersById = opsReadAllRecords(ss, "Ops_Users");
-    for (var u = 0; u < usersById.length; u++) {
-      if (usersById[u].record.user_id === payload.userId) return { success: true, data: usersById[u].record };
-    }
-    return { success: true, data: null };
-  }
-  if (action === "createUser" && payload.user) {
-    var usr = payload.user;
-    opsUpsertRecord(ss, "Ops_Users", usr.user_id, { id: usr.user_id, updated_at: now }, usr);
-    return { success: true, data: usr };
-  }
-  if (action === "updateUser" && payload.userId) {
-    var allU = opsReadAllRecords(ss, "Ops_Users");
-    for (var uu = 0; uu < allU.length; uu++) {
-      if (allU[uu].record.user_id === payload.userId) {
-        var mergedU = Object.assign({}, allU[uu].record, payload.updates || {}, { updated_at: now });
-        opsUpsertRecord(ss, "Ops_Users", payload.userId, { id: payload.userId, updated_at: now }, mergedU);
-        return { success: true, data: mergedU };
-      }
-    }
-    return { success: true, data: null };
-  }
-  if (action === "getAllUsers") {
-    return {
-      success: true,
-      data: opsReadAllRecords(ss, "Ops_Users").map(function (x) { return x.record; })
-    };
-  }
-
-  // Attendants
-  if (action === "findAttendantByEmail") {
-    var attEmail = opsNormalizeEmailDomain(payload.email);
-    var atts = opsReadAllRecords(ss, "Ops_Attendants");
-    for (var a = 0; a < atts.length; a++) {
-      if (opsNormalizeEmailDomain(atts[a].record.email) === attEmail) {
-        return { success: true, data: atts[a].record };
-      }
-    }
-    return { success: true, data: null };
-  }
-  if (action === "getAttendantById") {
-    var attsById = opsReadAllRecords(ss, "Ops_Attendants");
-    for (var ai = 0; ai < attsById.length; ai++) {
-      if (attsById[ai].record.attendant_id === payload.attendantId) return { success: true, data: attsById[ai].record };
-    }
-    return { success: true, data: null };
-  }
-  if (action === "createAttendant" && payload.attendant) {
-    var att = payload.attendant;
-    opsUpsertRecord(ss, "Ops_Attendants", att.attendant_id, { id: att.attendant_id, updated_at: now }, att);
-    return { success: true, data: att };
-  }
-  if (action === "updateAttendant" && payload.attendantId) {
-    var allA = opsReadAllRecords(ss, "Ops_Attendants");
-    for (var au = 0; au < allA.length; au++) {
-      if (allA[au].record.attendant_id === payload.attendantId) {
-        var mergedA = Object.assign({}, allA[au].record, payload.updates || {}, { updated_at: now });
-        opsUpsertRecord(ss, "Ops_Attendants", payload.attendantId, { id: payload.attendantId, updated_at: now }, mergedA);
-        return { success: true, data: mergedA };
-      }
-    }
-    return { success: true, data: null };
-  }
-  if (action === "getAllAttendants") {
-    return {
-      success: true,
-      data: opsReadAllRecords(ss, "Ops_Attendants").map(function (x) { return x.record; })
-    };
-  }
-
-  // Bookings
-  if (action === "createBooking" && payload.booking) {
-    var bk = payload.booking;
-    opsUpsertRecord(ss, "Ops_Bookings", bk.booking_id, { id: bk.booking_id, updated_at: now }, bk);
-    return { success: true, data: bk };
-  }
-  if (action === "getAllBookings") {
-    var bks = opsReadAllRecords(ss, "Ops_Bookings").map(function (x) { return x.record; });
-    return { success: true, data: bks.length ? bks : null };
-  }
-  if (action === "updateBooking" && payload.bookingId) {
-    var allB = opsReadAllRecords(ss, "Ops_Bookings");
-    for (var bi = 0; bi < allB.length; bi++) {
-      if (allB[bi].record.booking_id === payload.bookingId) {
-        var mergedB = Object.assign({}, allB[bi].record, payload.updates || {}, { updated_at: now });
-        opsUpsertRecord(ss, "Ops_Bookings", payload.bookingId, { id: payload.bookingId, updated_at: now }, mergedB);
-        return { success: true, data: mergedB };
-      }
-    }
-    return { success: true, data: null };
-  }
-
-  // Assignments
-  if (action === "createAssignment" && payload.assignment) {
-    var asn = payload.assignment;
-    opsUpsertRecord(ss, "Ops_Assignments", asn.assignment_id, { id: asn.assignment_id, updated_at: now }, asn);
-    return { success: true, data: asn };
-  }
-  if (action === "updateAssignmentStatus" && payload.assignmentId) {
-    var allAsn = opsReadAllRecords(ss, "Ops_Assignments");
-    for (var si = 0; si < allAsn.length; si++) {
-      if (allAsn[si].record.assignment_id === payload.assignmentId) {
-        var mergedAsn = Object.assign({}, allAsn[si].record, {
-          assignment_status: payload.status,
-          rejection_reason: payload.reason || allAsn[si].record.rejection_reason
-        });
-        opsUpsertRecord(ss, "Ops_Assignments", payload.assignmentId, { id: payload.assignmentId, updated_at: now }, mergedAsn);
-        return { success: true, data: mergedAsn };
-      }
-    }
-    return { success: true, data: null };
-  }
-
-  // Attendance
-  if ((action === "checkInAttendant" || action === "checkOutAttendant") && payload.record) {
-    var rec = payload.record;
-    opsUpsertRecord(ss, "Ops_Attendance", rec.attendance_id, { id: rec.attendance_id }, rec);
-    return { success: true, data: rec };
-  }
-
-  // Admin Configuration Versioning
-  if (action === "saveBookingSystemConfig" && payload.bundle) {
-    opsUpsertRecord(ss, "Ops_Config", payload.key || "published", {
-      key: payload.key || "published",
-      version: payload.version || 1,
-      updated_at: now
-    }, payload.bundle);
-    return { success: true, data: payload.bundle };
-  }
-  if (action === "getBookingSystemConfig") {
-    var cfgs = opsReadAllRecords(ss, "Ops_Config");
-    return { success: true, data: cfgs.length ? cfgs[0].record : null };
-  }
-
-  return { success: true, data: null };
-}

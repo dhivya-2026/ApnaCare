@@ -1,13 +1,13 @@
 /**
  * ==============================================================================
- * ApnaCare Master Operations Database — Google Apps Script (10-Tab Engine)
+ * LifeSakhi Master Operations Database — Google Apps Script (13-Tab Engine)
  * ==============================================================================
  *
  * Deploy Instructions:
  * 1. Open your master Google Spreadsheet.
  * 2. Click Extensions > Apps Script.
  * 3. Replace the entire code editor content with this script.
- * 4. Run `initializeApnaCareDatabase()` once to create and format all 10 sheets with headers.
+ * 4. Run `initializeApnaCareDatabase()` once to create and format all 13 sheets with headers.
  * 5. Deploy as Web App:
  *    - Execute as: "Me"
  *    - Who has access: "Anyone"
@@ -19,7 +19,9 @@
 
 const CONFIG = {
   SECRET: "apnacare-ops-secret-2026",
-  ADMIN_EMAIL: "admin@apnacare.in",
+  ADMIN_EMAIL: "admin@lifesakhi.in",
+  LEGACY_ADMIN_EMAIL: "admin@apnacare.in",
+  CONTACT_EMAIL: "poojasri@trustgrid.ai",
   // Initial PBKDF2 hash for ApnaAdmin@2026!
   ADMIN_PASSWORD_HASH:
     "pbkdf2:sha256:100000:7c5885068cf0cfabf6d2133ef146ecbb:006efca8e8491a486a8dff94b97c649386c46918d66c245b309ad2b402675867",
@@ -43,10 +45,29 @@ const SCHEMAS = {
   ],
   Bookings: [
     "booking_id", "user_id", "customer_name", "customer_phone",
-    "service_category", "service_type", "patient_details", "city",
-    "service_location", "start_date", "start_time", "end_date", "end_time",
-    "duration", "special_requirements", "booking_status", "assigned_attendant_id",
+    "service_category", "service_type", "domain", "division", "travel_type",
+    "pickup_location", "drop_location", "emergency_contact", "payment_status",
+    "patient_details", "patient_member_id", "city", "service_location",
+    "start_date", "start_time", "end_date", "end_time", "duration",
+    "special_requirements", "booking_status", "assigned_attendant_id", "assigned_attendant_name",
+    "form_version", "pricing_version", "pricing_summary", "customer_profile",
+    "recipients", "responses", "service_details", "documents",
+    "clinical_review_required", "missing_info_flag", "consent_recorded",
+    "handover_confirmed_to", "completion_report", "cancellation_reason",
+    "service_notes", "rating_given", "feedback_notes", "status_history",
     "created_at", "updated_at"
+  ],
+  Family_Members: [
+    "member_id", "user_id", "full_name", "relationship", "age", "gender",
+    "mobility_level", "dietary_medical_notes", "primary_language",
+    "emergency_contact", "created_at"
+  ],
+  Care_Timeline: [
+    "event_id", "booking_id", "event_type", "title", "description",
+    "actor", "actor_name", "timestamp"
+  ],
+  Config_Versions: [
+    "config_type", "version", "payload_json", "published_by", "published_at"
   ],
   Assignments: [
     "assignment_id", "booking_id", "attendant_id", "assigned_by",
@@ -132,7 +153,7 @@ function doPost(e) {
 
     switch (action) {
       case "findUserByEmail":
-        return jsonResponse(findRowByColumn(ss, "Users", "email", data.email));
+        return jsonResponse(findRowByEmailWithAlias(ss, "Users", data.email));
 
       case "getUserById":
         return jsonResponse(findRowByColumn(ss, "Users", "user_id", data.userId));
@@ -147,7 +168,7 @@ function doPost(e) {
         return jsonResponse(getAllRows(ss, "Users"));
 
       case "findAttendantByEmail":
-        return jsonResponse(findRowByColumn(ss, "Attendants", "email", data.email));
+        return jsonResponse(findRowByEmailWithAlias(ss, "Attendants", data.email));
 
       case "getAttendantById":
         return jsonResponse(findRowByColumn(ss, "Attendants", "attendant_id", data.attendantId));
@@ -162,7 +183,7 @@ function doPost(e) {
         return jsonResponse(getAllRows(ss, "Attendants"));
 
       case "findAdminByEmail":
-        return jsonResponse(findRowByColumn(ss, "Admins", "email", data.email));
+        return jsonResponse(findRowByEmailWithAlias(ss, "Admins", data.email));
 
       case "createAdmin":
         return jsonResponse(appendRowObject(ss, "Admins", data.admin));
@@ -194,6 +215,34 @@ function doPost(e) {
       case "checkOutAttendant":
         return jsonResponse(appendRowObject(ss, "Attendance", data.record));
 
+      case "createFamilyMember":
+        return jsonResponse(appendRowObject(ss, "Family_Members", data.member));
+
+      case "getFamilyMembers":
+        return jsonResponse(getAllRows(ss, "Family_Members").filter(r => String(r.user_id) === String(data.userId)));
+
+      case "addTimelineEvent":
+        return jsonResponse(appendRowObject(ss, "Care_Timeline", data.event));
+
+      case "getTimelineEvents":
+        return jsonResponse(getAllRows(ss, "Care_Timeline").filter(r => String(r.booking_id) === String(data.bookingId)));
+
+      case "getDocumentsByAttendant":
+        return jsonResponse(getAllRows(ss, "Documents").filter(r => String(r.owner_id) === String(data.attendantId)));
+
+      case "verifyDocument":
+        return jsonResponse(updateRowObject(ss, "Documents", "document_id", data.documentId, {
+          verification_status: data.status,
+          verified_by: data.verifiedBy || "Admin",
+          verified_at: new Date().toISOString()
+        }));
+
+      case "saveConfigVersion":
+        return jsonResponse(appendRowObject(ss, "Config_Versions", data.configRecord));
+
+      case "getLatestConfigVersion":
+        return jsonResponse(getAllRows(ss, "Config_Versions").slice(-1)[0] || null);
+
       default:
         return jsonResponse({ success: false, error: "Unknown action: " + action });
     }
@@ -206,8 +255,21 @@ function doPost(e) {
 
 function doGet(e) {
   return ContentService.createTextOutput(
-    JSON.stringify({ status: "online", system: "ApnaCare Operations Engine 2026" })
+    JSON.stringify({ status: "online", system: "LifeSakhi Operations Engine 2026" })
   ).setMimeType(ContentService.MimeType.JSON);
+}
+
+function findRowByEmailWithAlias(ss, sheetName, email) {
+  const target = String(email || "").trim().toLowerCase();
+  const alt = target.indexOf("@lifesakhi.in") !== -1
+    ? target.replace("@lifesakhi.in", "@apnacare.in")
+    : target.replace("@apnacare.in", "@lifesakhi.in");
+  const rows = getAllRows(ss, sheetName);
+  for (const r of rows) {
+    const val = String(r.email || "").trim().toLowerCase();
+    if (val === target || val === alt) return r;
+  }
+  return null;
 }
 
 /* ── Helper Functions ────────────────────────────────────────────── */

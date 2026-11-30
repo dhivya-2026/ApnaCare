@@ -39,6 +39,7 @@ var SOURCE_TABS = [
   "Live_Traffic_Events", "Visitor_Sessions", "Page_Performance",
   "Click_Interactions", "Scroll_Engagement", "Form_Interactions",
   "Conversion_Events", "Traffic_Sources", "Booking_Leads",
+  "Technology_Enquiries",
   "Callback_Enquiries", "Contact_Submissions", "Partner_Applications",
   "Chatbot_Leads", "SOS_Emergency_Alerts", "Attendant_Portal_Logs",
   "Lead_Management", "Daily_Summary", "Weekly_Summary",
@@ -58,7 +59,7 @@ var DASHBOARD_TABS = [
 // 2. MENU & TRIGGER MANAGEMENT
 // ==============================================================================================
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu("🏥 ApnaCare Analytics")
+  SpreadsheetApp.getUi().createMenu("🏥 LifeSakhi Analytics")
     .addItem("🚀 Build / Refresh all 16 dashboards", "PULL_DATA_AND_BUILD_ALL_DASHBOARDS")
     .addItem("📤 Sync All Sheet 1 Leads to Airtable", "SYNC_ALL_LEADS_TO_AIRTABLE")
     .addSeparator()
@@ -133,8 +134,9 @@ function PULL_DATA_AND_BUILD_ALL_DASHBOARDS() {
   var conversions = rowsAsObjects_(data.Conversion_Events);
   var traffic = rowsAsObjects_(data.Traffic_Sources);
   
-  // ApnaCare Healthcare Specific Lead Sources
+  // LifeSakhi Specific Lead Sources
   var bookings = rowsAsObjects_(data.Booking_Leads);
+  var techEnquiries = rowsAsObjects_(data.Technology_Enquiries);
   var callbacks = rowsAsObjects_(data.Callback_Enquiries);
   var contacts = rowsAsObjects_(data.Contact_Submissions);
   var partners = rowsAsObjects_(data.Partner_Applications);
@@ -145,6 +147,7 @@ function PULL_DATA_AND_BUILD_ALL_DASHBOARDS() {
 
   var leads = []
     .concat(bookings.map(function(r){ r._sourceType = "Booking"; return r; }))
+    .concat(techEnquiries.map(function(r){ r._sourceType = "Technology"; return r; }))
     .concat(callbacks.map(function(r){ r._sourceType = "Callback"; return r; }))
     .concat(contacts.map(function(r){ r._sourceType = "Contact"; return r; }))
     .concat(masterLeads.map(function(r){ r._sourceType = "Lead_Master"; return r; }));
