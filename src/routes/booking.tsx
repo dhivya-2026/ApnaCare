@@ -1,33 +1,72 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { CheckCircle2, MapPin, ShieldCheck, ArrowLeft, ArrowRight, Languages, Calendar, Clock, Sparkles, Building2, AlertCircle, RefreshCw, Phone } from "lucide-react";
+import {
+  Heart,
+  Building2,
+  Stethoscope,
+  Baby,
+  Plane,
+  MapPin,
+  Train,
+  Layers,
+  Activity,
+  ShieldCheck,
+  Home,
+  AlertCircle,
+  Sparkles,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  RefreshCw,
+  Phone,
+  Users,
+  Briefcase,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { CITIES, SERVICES, SITE, formatINR } from "@/data/site";
-import { checkCityServiceAvailability } from "@/data/cityAvailability";
-import {
-  SUPPORT_SERVICES,
-  getSupportService,
-  resolveFieldOptions,
-  type BookingFieldDef,
-} from "@/data/supportServices";
 import { PageHero } from "@/components/site/Cards";
 import { BusinessEnquiryModal } from "@/components/site/BusinessEnquiryModal";
-import { PredictableNextSteps } from "@/components/site/PredictableNextSteps";
-import { fieldErrors, nameSchema, optionalEmail, phoneSchema } from "@/lib/validation";
+import {
+  DynamicQuestionRenderer,
+  type UploadedDocMeta,
+} from "@/components/site/booking/DynamicQuestionRenderer";
+import {
+  RecipientAndScheduleStep,
+  type CustomerProfileDraft,
+  type RecipientDraft,
+  type ScheduleDraft,
+} from "@/components/site/booking/RecipientAndScheduleStep";
+import {
+  DEFAULT_BOOKING_CONFIG,
+  resolveBookingOffering,
+  validateDynamicQuestions,
+  isQuestionVisible,
+  type BookingConfigBundle,
+  type BookingDomainId,
+  type BookingOfferingConfig,
+} from "@/data/universalBookingConfig";
+import {
+  DEFAULT_PRICING_RULES,
+  DEFAULT_PRICING_VERSION,
+  DEFAULT_CITY_CONFIGS,
+  calculateUniversalBookingPrice,
+  checkConfigurableCityAvailability,
+  type PricingRuleConfig,
+  type CityAvailabilityConfig,
+} from "@/data/bookingPricingAndCities";
+import { SITE, formatINR } from "@/data/site";
 import { findPromo, getSavedPromo, savePromo } from "@/lib/promo";
-import { calcBookingTotal } from "@/lib/pricing";
 import { track, submitLeadWithReliability } from "@/lib/analytics";
-import { recordBookingDraft, recordServiceInteraction } from "@/lib/sessionEngine";
+import { getSavedCustomer, saveCustomer } from "@/lib/unifiedBookingEngine";
 import { seo } from "@/lib/seo";
-import { getSavedCustomer, saveCustomer, saveCarePlan, getSavedCarePlan } from "@/lib/unifiedBookingEngine";
 import { cn } from "@/lib/utils";
+import type { FamilyMemberRecord } from "@/server/auth/types";
 
 export const Route = createFileRoute("/booking")({
   validateSearch: z.object({
+    domain: z.string().optional(),
     service: z.string().optional(),
     city: z.string().optional(),
     category: z.string().optional(),
@@ -37,1232 +76,870 @@ export const Route = createFileRoute("/booking")({
     shift: z.string().optional(),
     schedule: z.string().optional(),
     planId: z.string().optional(),
+    resume: z.string().optional(),
   }),
   head: () =>
     seo(
-      "Find Your Saha — LifeSakhi",
-      "Reserve verified Saha companions and healthcare professionals for elderly care, hospital assistance, nursing, post-natal recovery, and travel mobility across South India."
+      "Universal Care & Technology Booking — LifeSakhi",
+      "Book verified Saha home care, nursing, postnatal support, travel & railway/airport assistance, or explore assisted living technology in Bengaluru, Chennai, Hyderabad & Coimbatore."
     ),
-  component: BookingPage,
+  component: UniversalBookingPage,
 });
 
-const STEPS = ["Customer", "Service", "Location", "Schedule", "Requirements", "Verification"];
+const DRAFT_STORAGE_KEY = "lifesakhi_universal_booking_draft_v1";
 
-const stepSchemas = [
-  z.object({ name: nameSchema, mobile: phoneSchema, email: optionalEmail }),
-  z.object({ serviceId: z.string().min(1, "Please choose a service") }),
-  z.object({
-    city: z.string().min(1, "Please select a city"),
-    location: z.string().trim().min(3, "Please add your area, apartment or landmark").max(300),
-  }),
-  z.object({
-    date: z.string().min(1, "Pick a start date").refine((d) => d >= new Date().toISOString().slice(0, 10), "Date cannot be in the past"),
-    time: z.string().min(1, "Pick a start time"),
-    duration: z.coerce.number().int().min(1).max(90),
-  }),
-  z.object({
-    preferredLanguage: z.string().optional(),
-    notes: z.string().max(1000),
-  }),
-  z.object({}),
+const STEPS = [
+  "Select Domain",
+  "Select Offering",
+  "Requirements",
+  "Who, Where & When",
+  "Review & Submit",
 ];
 
-const STORAGE_KEY = "apnacare_booking_draft_v1";
+const ICON_MAP: Record<BookingOfferingConfig["iconName"], React.ElementType> = {
+  Heart,
+  Building2,
+  Stethoscope,
+  Baby,
+  Plane,
+  MapPin,
+  Train,
+  Layers,
+  Activity,
+  ShieldCheck,
+  Home,
+  AlertCircle,
+  Sparkles,
+};
 
-interface BookableServiceOption {
-  id: string;
-  slug: string;
-  name: string;
-  category: string;
-  shortDesc: string;
-  rating: number;
-  startingPrice: number;
-  pricingUnit: "day" | "trip" | "hour";
-}
-
-const BOOKABLE_SERVICES: BookableServiceOption[] = [
-  ...SERVICES,
-  ...SUPPORT_SERVICES.filter((s) => !s.existedBefore).map((s) => ({
-    id: s.id,
-    slug: s.routeSlug,
-    name: s.name,
-    category: s.division === "travel-mobility" ? "travel" : s.division === "assisted-living-technology" ? "technology" : "home",
-    shortDesc: s.shortDesc,
-    rating: 4.9,
-    startingPrice: s.careType === "technology" ? 0 : 899,
-    pricingUnit: (s.careType === "travel" ? "trip" : "day") as "day" | "trip",
-  })),
-];
-
-function normalizeServiceParam(raw?: string): string {
-  if (!raw) return "";
-  const support = getSupportService(raw);
-  if (support && support.path.startsWith("/services/")) return support.canonicalSlug;
-  return raw;
-}
-
-function BookingPage() {
+function UniversalBookingPage() {
   const search = Route.useSearch();
-  const [step, setStep] = useState(0);
 
-  const [f, setF] = useState(() => {
-    const timingNote = search.shift
-      ? `Requested Timing: ${search.shift} (${search.hours ? `${search.hours} hrs/shift` : "flexible"}, Reporting: ${search.time || "08:00"}${search.schedule ? `, Schedule: ${search.schedule}` : ""})`
-      : "";
-    const savedCust = typeof window !== "undefined" ? getSavedCustomer() : null;
-    const initial = {
-      name: savedCust?.name || "",
-      mobile: savedCust?.phone || "",
-      email: savedCust?.email || "",
-      emergencyContact: savedCust?.emergencyPhone || "",
-      serviceId: normalizeServiceParam(search.service),
-      city: search.city || savedCust?.city || "",
-      location: savedCust?.fullAddress || "",
-      date: "",
-      time: search.time || "08:00",
-      duration: search.duration || "1",
-      preferredLanguage: "Tamil",
-      notes: timingNote,
-      serviceDetails: {} as Record<string, string | string[]>,
-    };
-    if (typeof window !== "undefined") {
-      try {
-        const saved = sessionStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          return {
-            ...initial,
-            ...parsed,
-            serviceId: normalizeServiceParam(search.service) || normalizeServiceParam(parsed.serviceId) || "",
-            city: search.city || parsed.city || "",
-            duration: search.duration || parsed.duration || "1",
-            time: search.time || parsed.time || "08:00",
-            serviceDetails: parsed.serviceDetails || {},
-            notes: timingNote ? `${timingNote}${parsed.notes ? `\n\n${parsed.notes}` : ""}` : (parsed.notes || ""),
-          };
-        }
-      } catch (e) {
-        // Ignore session parse error
-      }
-    }
-    return initial;
+  const [config, setConfig] = useState<BookingConfigBundle>(DEFAULT_BOOKING_CONFIG);
+  const [pricingRules, setPricingRules] = useState<PricingRuleConfig[]>(DEFAULT_PRICING_RULES);
+  const [pricingVersion, setPricingVersion] = useState<number>(DEFAULT_PRICING_VERSION);
+  const [cityConfigs, setCityConfigs] = useState<CityAvailabilityConfig[]>(DEFAULT_CITY_CONFIGS);
+  const [savedMembers, setSavedMembers] = useState<FamilyMemberRecord[]>([]);
+
+  const preResolved = useMemo(
+    () => resolveBookingOffering(search.service, config),
+    [search.service, config]
+  );
+
+  // Start at Step 2 (Requirements) when a service is preselected via URL so user never selects twice
+  const [step, setStep] = useState<number>(() => {
+    if (preResolved) return 2;
+    if (search.domain === "technology" || search.domain === "care-and-services") return 1;
+    return 0;
   });
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [domain, setDomain] = useState<BookingDomainId>(() => {
+    if (preResolved) return preResolved.domain;
+    if (search.domain === "technology") return "technology";
+    return "care-and-services";
+  });
+
+  const [offeringId, setOfferingId] = useState<string>(() => preResolved?.id || "");
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [customNotes, setCustomNotes] = useState<string>("");
+  const [uploadedDocs, setUploadedDocs] = useState<UploadedDocMeta[]>([]);
+
+  const [customer, setCustomer] = useState<CustomerProfileDraft>(() => {
+    const saved = typeof window !== "undefined" ? getSavedCustomer() : null;
+    return {
+      name: saved?.name || "",
+      mobile: saved?.phone || "",
+      email: saved?.email || "",
+      relationship: saved?.relationship || "Daughter / Son",
+      preferredChannel: "Phone Call",
+      city: search.city || saved?.city || "Bengaluru",
+    };
+  });
+
+  const [recipients, setRecipients] = useState<RecipientDraft[]>([
+    {
+      id: "REC-1",
+      fullName: "",
+      age: "",
+      gender: "Female",
+      relationship: "Mother",
+      mobility: "Independent",
+      language: "Tamil",
+      emergencyContact: "",
+    },
+  ]);
+
+  const [schedule, setSchedule] = useState<ScheduleDraft>({
+    serviceArea: "",
+    fullAddress: "",
+    landmark: "",
+    startDate: "",
+    startTime: search.time || "08:00",
+    endDate: "",
+    duration: search.duration || "1",
+    recurrence: "One-time",
+    timingNotes: "",
+  });
+
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [promoInput, setPromoInput] = useState("");
-  const [promo, setPromo] = useState<string | null>(null);
+  const [promoCode, setPromoCode] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const [bookingCat, setBookingCat] = useState<string>(search.category || "all");
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [bizModalOpen, setBizModalOpen] = useState(false);
-  const [idempotencyToken] = useState(() => "IDEMP-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7));
-  const [customPlan, setCustomPlan] = useState<any>(null);
+  const [idempotencyToken] = useState(
+    () => `IDEMP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6)}`
+  );
 
+  // Load published runtime configuration + saved family members (graceful fallback)
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const rawActive = sessionStorage.getItem("apnacare_active_care_plan");
-      const rawDraft = localStorage.getItem("apnacare_custom_care_plan_draft_v2");
-      let loaded: any = null;
-      if (rawActive) {
-        const p = JSON.parse(rawActive);
-        if (!search.planId || p.planId === search.planId) {
-          loaded = p;
-        }
-      }
-      if (!loaded && rawDraft) {
-        const d = JSON.parse(rawDraft);
-        if (d.plan && (!search.planId || d.plan.planId === search.planId)) {
-          loaded = d.plan;
-        }
-      }
-      if (loaded) {
-        setCustomPlan(loaded);
-        setF((prev: any) => {
-          if (prev.notes.includes(loaded.planId)) return prev;
-          const taskSummary = (loaded.selectedTasks || []).map((t: any) => `• ${t.name}`).join("\n");
-          const planNotes = `[Custom Care Plan ${loaded.planId}]\nModules: ${(loaded.recommendedModules || []).map((m: any) => m.name).join(", ")}\nConfigured Tasks:\n${taskSummary}\n\n${prev.notes}`.trim();
-          return {
-            ...prev,
-            notes: planNotes,
-          };
-        });
-      }
-    } catch {
-      // Ignore parse error
-    }
-  }, [search.planId]);
+    fetch("/api/admin/config?public=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.config?.offerings) setConfig(data.config);
+        if (data?.pricingRules) setPricingRules(data.pricingRules);
+        if (data?.pricingVersion) setPricingVersion(data.pricingVersion);
+        if (data?.cityConfigs) setCityConfigs(data.cityConfigs);
+      })
+      .catch(() => {});
 
-  // Sync draft to sessionStorage + record cross-session timestamp
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(f));
-      // Record draft timestamp in journey memory for cross-session resumption
-      const hasContent = !!(f.serviceId || f.city || f.date);
-      if (hasContent) {
-        recordBookingDraft();
-      }
-    }
-  }, [f]);
-
-  useEffect(() => {
-    track("booking_started", {
-      service_id: f.serviceId,
-      city: f.city,
-      referral_source: "website_booking_flow",
-      idempotency_token: idempotencyToken,
-    });
-    // Backward compatibility
-    track("booking_flow_started", { page_path: "/booking" });
-    recordBookingDraft();
+    fetch("/api/user/family-members")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.members)) setSavedMembers(data.members);
+      })
+      .catch(() => {});
 
     const p = getSavedPromo();
     if (p) {
       setPromoInput(p);
       const matched = findPromo(p);
-      if (matched) setPromo(matched.code);
+      if (matched) setPromoCode(matched.code);
     }
   }, []);
 
-  // Record service interaction when service is selected
+  // Resume saved draft if present and no explicit service override
   useEffect(() => {
-    if (f.serviceId) {
-      const svcObj = SERVICES.find((s) => s.slug === f.serviceId);
-      recordServiceInteraction(f.serviceId, svcObj?.name);
-    }
-  }, [f.serviceId]);
-
-  const svc = BOOKABLE_SERVICES.find((s) => s.slug === f.serviceId);
-  const supportSvc = useMemo(() => getSupportService(f.serviceId), [f.serviceId]);
-  const cityAvailability = useMemo(
-    () => (f.city && f.serviceId ? checkCityServiceAvailability(f.city.toLowerCase(), f.serviceId) : null),
-    [f.city, f.serviceId]
-  );
-  const totals = useMemo(
-    () => calcBookingTotal(svc?.startingPrice ?? 0, Number(f.duration) || 1, findPromo(promo)?.discount ?? 0),
-    [svc, f.duration, promo]
-  );
-
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
-    setF({ ...f, [k]: e.target.value });
-    if (submitError) setSubmitError(null);
-  };
-
-  const setDetail = (fieldName: string, value: string | string[]) => {
-    setF((prev: typeof f) => ({
-      ...prev,
-      serviceDetails: { ...(prev.serviceDetails || {}), [fieldName]: value },
-    }));
-  };
-
-  const next = () => {
-    const r = stepSchemas[step]!.safeParse(f);
-    if (!r.success) {
-      const errs = fieldErrors(r.error);
-      setErrors(errs);
-      track("booking_validation_failed", {
-        step_index: step,
-        step_name: STEPS[step],
-        failed_fields: Object.keys(errs).join(", "),
-        error_count: Object.keys(errs).length,
-      });
-      return;
-    }
-    if (step === 2 && cityAvailability && !cityAvailability.canBookDirectly && !cityAvailability.requiresAssessment) {
-      setErrors({ city: cityAvailability.message });
-      return;
-    }
-    if (step === 4 && supportSvc) {
-      const missing: Record<string, string> = {};
-      for (const fld of supportSvc.fields) {
-        if (!fld.required) continue;
-        const val = f.serviceDetails?.[fld.name];
-        const empty = Array.isArray(val) ? val.length === 0 : !String(val || "").trim();
-        if (empty) missing[`detail_${fld.name}`] = `Please provide ${fld.label.toLowerCase()}`;
+    if (typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (!search.service && draft.offeringId) {
+        setDomain(draft.domain || "care-and-services");
+        setOfferingId(draft.offeringId);
+        if (search.resume === "1") setStep(draft.step ?? 2);
       }
-      if (Object.keys(missing).length > 0) {
-        setErrors(missing);
+      if (draft.answers) setAnswers((prev) => ({ ...draft.answers, ...prev }));
+      if (draft.customNotes) setCustomNotes(draft.customNotes);
+      if (draft.recipients?.length) setRecipients(draft.recipients);
+      if (draft.schedule) setSchedule((prev) => ({ ...prev, ...draft.schedule }));
+    } catch {
+      // ignore invalid draft
+    }
+  }, [search.service, search.resume]);
+
+  // Auto-save draft
+  useEffect(() => {
+    if (typeof window === "undefined" || submittedRef) return;
+    try {
+      localStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({ domain, offeringId, step, answers, customNotes, recipients, schedule })
+      );
+    } catch {
+      // ignore quota errors
+    }
+  }, [domain, offeringId, step, answers, customNotes, recipients, schedule, submittedRef]);
+
+  const activeOffering = useMemo(
+    () => config.offerings.find((o) => o.id === offeringId) || preResolved,
+    [config.offerings, offeringId, preResolved]
+  );
+
+  const domainOfferings = useMemo(
+    () =>
+      config.offerings
+        .filter((o) => o.domain === domain && o.active)
+        .sort((a, b) => a.displayOrder - b.displayOrder),
+    [config.offerings, domain]
+  );
+
+  const priceSummary = useMemo(() => {
+    const disc = findPromo(promoCode)?.discount ?? 0;
+    return calculateUniversalBookingPrice(
+      activeOffering?.id || "",
+      Number(schedule.duration) || 1,
+      disc,
+      pricingRules,
+      pricingVersion
+    );
+  }, [activeOffering?.id, schedule.duration, promoCode, pricingRules, pricingVersion]);
+
+  const handleSelectOffering = (o: BookingOfferingConfig) => {
+    setOfferingId(o.id);
+    setDomain(o.domain);
+    setErrors({});
+    setStep(2);
+    track("booking_offering_selected", { domain: o.domain, offering_id: o.id });
+  };
+
+  const handleNext = () => {
+    setErrors({});
+    if (step === 1 && !offeringId) {
+      setErrors({ offering: "Please choose an offering to continue." });
+      return;
+    }
+    if (step === 2 && activeOffering) {
+      const qErrs = validateDynamicQuestions(activeOffering.questions, answers);
+      if (Object.keys(qErrs).length > 0) {
+        setErrors(qErrs);
         return;
       }
     }
-    setErrors({});
-    track("booking_step_completed", {
-      step_index: step,
-      step_name: STEPS[step],
-      service_id: f.serviceId,
-      city: f.city,
-      duration_days: f.duration,
-    });
-    setStep(step + 1);
+    if (step === 3) {
+      const sErrs: Record<string, string> = {};
+      if (!customer.name.trim() || customer.name.trim().length < 2) {
+        sErrs.customer_name = "Please enter your full name.";
+      }
+      if (customer.mobile.replace(/\D/g, "").length < 10) {
+        sErrs.customer_mobile = "Please enter a valid 10-digit mobile number.";
+      }
+      if (!recipients[0]?.fullName.trim()) {
+        sErrs.recipient_name = "Please enter the recipient's name.";
+      }
+      if (!customer.city) {
+        sErrs.city = "Please select a city.";
+      }
+      if (domain === "care-and-services" && !schedule.fullAddress.trim()) {
+        sErrs.address = "Please enter the service or pickup address.";
+      }
+      if (!schedule.startDate) {
+        sErrs.startDate = "Please select a start or consultation date.";
+      }
+      if (Object.keys(sErrs).length > 0) {
+        setErrors(sErrs);
+        return;
+      }
+    }
+    setStep((s) => Math.min(STEPS.length - 1, s + 1));
   };
 
-  const submit = async () => {
-    if (submitting) return;
+  const handleSubmit = async () => {
+    if (!consentAccepted) {
+      setErrors({ consent: "Please confirm consent before submitting your request." });
+      return;
+    }
+    if (submitting || !activeOffering) return;
+
     setSubmitting(true);
     setSubmitError(null);
-    const ref = "AC-" + Date.now().toString(36).toUpperCase().slice(-6);
+    const ref = `LS-${Date.now().toString(36).toUpperCase().slice(-6)}`;
 
-    track("booking_submission_attempted", {
-      booking_ref: ref,
-      service_id: f.serviceId,
-      city: f.city,
-      duration_days: f.duration,
-      idempotency_token: idempotencyToken,
-    });
-
-    // Sync to unified customer profile
     saveCustomer({
-      name: f.name,
-      phone: f.mobile,
-      email: f.email,
-      city: f.city,
-      fullAddress: f.location,
-      emergencyPhone: f.emergencyContact,
+      name: customer.name,
+      phone: customer.mobile,
+      email: customer.email,
+      city: customer.city,
+      relationship: customer.relationship,
+      fullAddress: schedule.fullAddress,
     });
 
-    const detailsObj = f.serviceDetails || {};
-    const pickupLoc =
-      String(detailsObj.pickup_location || detailsObj.start_location || detailsObj.from_city || detailsObj.airport || detailsObj.station || f.location || "");
-    const dropLoc =
-      String(detailsObj.destination || detailsObj.drop_destination || detailsObj.to_city || detailsObj.pickup_or_destination || "");
+    const visibleAnswers: Record<string, unknown> = {};
+    for (const q of activeOffering.questions) {
+      if (isQuestionVisible(q, answers) && answers[q.id] !== undefined) {
+        visibleAnswers[q.id] = answers[q.id];
+      }
+    }
 
-    const formattedDetails = Object.entries(detailsObj)
-      .filter(([, v]) => (Array.isArray(v) ? v.length > 0 : Boolean(v)))
-      .map(([k, v]) => `${k.replace(/_/g, " ")}: ${Array.isArray(v) ? v.join(", ") : v}`)
-      .join(" | ");
+    const cityAvail = checkConfigurableCityAvailability(customer.city, activeOffering.slug, cityConfigs);
+    const clinicalFlag = Boolean(activeOffering.requiresClinicalReview);
+    const missingDocFlag =
+      activeOffering.id === "nursing-services" && uploadedDocs.length === 0;
 
-    // Also persist to operational dashboard backend if user session exists
+    // 1. Persist to operational dashboard backend if user session exists
     try {
       await fetch("/api/user/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customer_name: f.name,
-          customer_phone: f.mobile,
-          service_category: supportSvc?.bookingCategory || svc?.name || f.serviceId,
-          service_type: svc?.name || f.serviceId,
-          division: supportSvc?.division || "home-care",
-          travel_type: supportSvc?.travelType,
-          pickup_location: pickupLoc,
-          drop_location: dropLoc,
-          emergency_contact: f.emergencyContact,
-          service_details: detailsObj,
-          patient_details: String(detailsObj.recipient_name || detailsObj.passenger_name || detailsObj.mother_name || "Family member"),
-          city: f.city,
-          service_location: f.location,
-          start_date: f.date,
-          start_time: f.time,
-          duration: `${f.duration} ${svc?.pricingUnit === "trip" ? "Trip(s)" : "Day(s)"}`,
-          special_requirements: [formattedDetails, f.notes].filter(Boolean).join("\n"),
+          domain: activeOffering.domain,
+          form_version: config.version,
+          pricing_version: priceSummary.version,
+          pricing_summary: priceSummary,
+          customer_name: customer.name,
+          customer_phone: customer.mobile,
+          customer_profile: customer,
+          recipients,
+          patient_details: recipients.map((r) => `${r.fullName} (${r.relationship}${r.age ? `, ${r.age}` : ""})`).join("; "),
+          service_category: activeOffering.name,
+          service_type: activeOffering.slug,
+          division: activeOffering.domain === "technology" ? "assisted-living-technology" : "home-care",
+          pickup_location: String(visibleAnswers.pickup_address || visibleAnswers.boarding_station || schedule.fullAddress || ""),
+          drop_location: String(visibleAnswers.destination_address || visibleAnswers.drop_address || visibleAnswers.destination_station || ""),
+          emergency_contact: recipients[0]?.emergencyContact || customer.mobile,
+          city: customer.city,
+          service_location: [schedule.serviceArea, schedule.fullAddress, schedule.landmark].filter(Boolean).join(", ") || customer.city,
+          start_date: schedule.startDate,
+          start_time: schedule.startTime,
+          end_date: schedule.endDate || schedule.startDate,
+          duration: `${schedule.duration} ${priceSummary.unitLabel}(s)`,
+          responses: visibleAnswers,
+          documents: uploadedDocs,
+          clinical_review_required: clinicalFlag,
+          missing_info_flag: missingDocFlag,
+          consent_recorded: true,
+          special_requirements: customNotes,
+          booking_status: clinicalFlag || cityAvail.requiresReview ? "under_review" : "requested",
         }),
       });
     } catch {
-      // Guest user or offline fallback — lead pipeline still delivers
+      // Guest user continues via lead pipeline
     }
 
-    const result = await submitLeadWithReliability({
-      event_type: "booking",
-      event_name: "booking_completed",
-      lead_type: "BOOKING",
-      form_name: "6-Step Booking Form",
-      booking_ref: ref,
-      idempotency_token: idempotencyToken,
-      customer_name: f.name,
-      name: f.name,
-      mobile: f.mobile,
-      phone: f.mobile,
-      email: f.email,
-      emergency_contact: f.emergencyContact || "",
-      service_id: f.serviceId,
-      service_name: svc?.name || f.serviceId,
-      service_category: supportSvc?.bookingCategory || svc?.category || "",
-      division: supportSvc?.division || "",
-      travel_type: supportSvc?.travelType || "",
-      pickup_location: pickupLoc,
-      drop_location: dropLoc,
-      service_details: formattedDetails,
-      city: f.city,
-      location_address: f.location,
-      start_date: f.date,
-      start_time: f.time,
-      duration_days: f.duration,
-      preferred_language: f.preferredLanguage,
-      special_notes: [formattedDetails, f.notes].filter(Boolean).join("\n"),
-      promo_code: promo || "",
-      base_price: totals.base,
-      discount: totals.discount,
-      gst: totals.gst,
-      total_amount: totals.finalAmount,
-      booking_status: "Submitted",
-      follow_up_status: "Pending Coordinator Review",
-      entry_point: "ENTRY_B_DIRECT_SERVICE",
-      lead_source: "direct_service_booking",
-      page_path: "/booking",
-    });
+    // 2. Dispatch to reliable Google Sheets / Airtable lead pipeline
+    const formattedResponses = Object.entries(visibleAnswers)
+      .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : String(v)}`)
+      .join(" | ");
 
-    if (result.success) {
-      track("booking_submission_succeeded", {
+    const leadRes = await submitLeadWithReliability(
+      {
+        event_type: activeOffering.domain === "technology" ? "technology_request" : "booking",
+        event_name: "universal_booking_submitted",
+        lead_type: activeOffering.domain === "technology" ? "TECHNOLOGY_CONSULTATION" : "BOOKING",
         booking_ref: ref,
-        service_id: f.serviceId,
-        city: f.city,
-        status: result.status,
-      });
-      track("booking_submitted", { service: f.serviceId, city: f.city, ref });
-      track("booking_success", { ref });
+        idempotency_token: idempotencyToken,
+        form_version: config.version,
+        pricing_version: priceSummary.version,
+        domain: activeOffering.domain,
+        service_id: activeOffering.slug,
+        service_name: activeOffering.name,
+        customer_name: customer.name,
+        phone: customer.mobile,
+        email: customer.email,
+        city: customer.city,
+        service_area: schedule.serviceArea,
+        location_address: schedule.fullAddress,
+        recipients_count: recipients.length,
+        recipient_summary: recipients.map((r) => `${r.fullName} (${r.relationship})`).join(", "),
+        start_date: schedule.startDate,
+        start_time: schedule.startTime,
+        duration_days: schedule.duration,
+        recurrence: schedule.recurrence,
+        structured_responses: formattedResponses,
+        custom_notes: customNotes,
+        total_amount: priceSummary.estimatedTotal ?? "Pending Review",
+        clinical_review_required: clinicalFlag,
+        consent_recorded: true,
+      },
+      "LS"
+    );
+
+    if (leadRes.success) {
       savePromo(null);
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem(STORAGE_KEY);
-      }
-      setDone(ref);
+      try {
+        localStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {}
+      setSubmittedRef(ref);
+      track("universal_booking_succeeded", { ref, offering: activeOffering.id, domain: activeOffering.domain });
     } else {
-      track("booking_submission_failed", {
-        booking_ref: ref,
-        error_code: result.status,
-      });
       setSubmitError(
-        "Transmission issue: We could not reach the care desk webhook. Your entered details have been preserved. You can click 'Retry Submission' below or reach our coordinator directly on WhatsApp."
+        "We could not reach the coordinator desk right now. Your answers are saved—please click Retry or call our helpline."
       );
     }
     setSubmitting(false);
   };
 
-  if (done)
+  if (submittedRef && activeOffering) {
     return (
       <section className="container-page max-w-2xl py-16">
-        <div className="card-soft p-8 md:p-12 shadow-soft">
-          <div className="grid size-16 place-items-center rounded-2xl bg-primary-soft text-primary">
-            <CheckCircle2 className="size-10" />
+        <div className="card-soft p-8 md:p-10 shadow-soft space-y-6">
+          <div className="grid size-14 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700">
+            <CheckCircle2 className="size-8" />
           </div>
-          <span className="mt-4 inline-block text-xs font-bold uppercase tracking-wider text-terracotta">
-            Care Request Registered · Pending Coordinator Review
-          </span>
-          <h1 className="mt-2 text-3xl font-semibold">Care Request Successfully Registered</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Your unique booking reference is <strong className="text-foreground font-mono text-base">{done}</strong>.
-            A regional care coordinator has received this request and will reach out on your mobile number to confirm your assigned Saha profile.
-          </p>
-
-          {/* Lead Pipeline Processing Transparency */}
-          <div className="mt-6 rounded-2xl border border-primary/20 bg-primary-soft/30 p-4 text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Submission Received:</span>
-              <span className="font-semibold text-foreground font-mono">{done}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Webhook Status:</span>
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">Accepted by Command Desk</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Downstream Processing:</span>
-              <span className="font-semibold text-primary">Pending Coordinator Review (Within 2 Hours)</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Verification Check:</span>
-              <span className="font-semibold text-foreground">Govt ID & Police Screening Verified</span>
-            </div>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">
+              Request Registered · Reference {submittedRef}
+            </span>
+            <h1 className="mt-2 font-display text-3xl font-semibold text-foreground">
+              {activeOffering.domain === "technology"
+                ? "Technology Request Received"
+                : "Care Request Submitted"}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+              Thank you, <strong>{customer.name}</strong>. Our coordinator will contact you via{" "}
+              <strong>{customer.preferredChannel}</strong> at <strong>{customer.mobile}</strong> to review requirements and confirm next steps.
+            </p>
           </div>
 
-          <dl className="mt-8 grid grid-cols-2 gap-4 rounded-2xl bg-secondary/50 p-6 text-sm">
-            {[
-              ["Service", svc?.name],
-              ["Duration", `${f.duration} ${svc?.pricingUnit === "trip" ? "Trip(s)" : "Day(s)"}`],
-              ["Start Date", f.date],
-              ["Start Time", f.time],
-              ["City & Area", `${f.location}, ${f.city}`],
-              ["Preferred Language", f.preferredLanguage || "English"],
-              ["Contact Mobile", f.mobile],
-              ["Estimated Total", formatINR(totals.finalAmount)],
-              ["18% GST Invoicing", "Included in Total"],
-              ["Saha Match", "In Progress (Coordinator Review & Dispatch)"],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-xs text-muted-foreground uppercase">{k}</dt>
-                <dd className="mt-1 font-semibold text-foreground">{v}</dd>
-              </div>
-            ))}
+          <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-secondary/50 p-5 text-xs sm:text-sm">
+            <div>
+              <dt className="text-muted-foreground">Offering</dt>
+              <dd className="font-semibold text-foreground mt-0.5">{activeOffering.name}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Recipient(s)</dt>
+              <dd className="font-semibold text-foreground mt-0.5">{recipients.map((r) => r.fullName).join(", ")}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">City &amp; Date</dt>
+              <dd className="font-semibold text-foreground mt-0.5">{customer.city} · {schedule.startDate}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Pricing</dt>
+              <dd className="font-semibold text-foreground mt-0.5">
+                {priceSummary.estimatedTotal !== null
+                  ? formatINR(priceSummary.estimatedTotal)
+                  : "Confirmed after review"}
+              </dd>
+            </div>
           </dl>
 
-          <div className="mt-6 rounded-2xl border border-primary/20 bg-primary-soft/50 p-4 text-xs text-muted-foreground leading-relaxed flex items-center gap-3">
-            <ShieldCheck className="size-5 shrink-0 text-primary" />
-            <span>
-              All assigned Saha team members carry verified photo identification badges and documented police verification filings. If you need immediate assistance, our 24/7 desk is at{" "}
-              <a href={`tel:${SITE.SUPPORT_PHONE_TEL}`} className="font-bold text-primary hover:underline">{SITE.SUPPORT_PHONE}</a>.
-            </span>
-          </div>
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild className="flex-1">
-              <Link to="/">Back to Homepage</Link>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild className="flex-1 rounded-full">
+              <Link to="/dashboard/user">View in Family Dashboard</Link>
             </Button>
-            <Button asChild variant="outline" className="flex-1">
-              <Link to="/safety-guidelines">Review Safety Guidelines</Link>
+            <Button asChild variant="outline" className="flex-1 rounded-full">
+              <Link to="/">Back to Homepage</Link>
             </Button>
           </div>
         </div>
       </section>
     );
-
-  const Err = ({ k }: { k: string }) =>
-    errors[k] ? (
-      <p id={`${k}-err`} role="alert" className="mt-1.5 text-xs font-semibold text-destructive">
-        {errors[k]}
-      </p>
-    ) : null;
+  }
 
   return (
     <>
       <PageHero
-        eyebrow="Safe & Verified Care"
-        title="Find Your Saha in 6 Simple Steps"
-        sub="Complete your care requirements. Your session state is automatically saved, and our transparent rates detail the base care fee plus 18% statutory GST invoice with zero hidden charges."
+        eyebrow="LifeSakhi Universal Support Desk"
+        title="How can LifeSakhi support you today?"
+        sub="One guided experience for home care, nursing, maternal support, assisted travel, and assisted living technology—showing only the questions relevant to your need."
       />
 
-      <section className="container-page grid gap-10 py-12 lg:grid-cols-[1.6fr_1fr]">
-        <div className="card-soft p-6 md:p-10 shadow-soft">
-          {customPlan && (
-            <div className="mb-6 rounded-2xl border border-primary/30 bg-primary-soft/40 p-4 text-xs space-y-2 animate-fade-in">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-primary flex items-center gap-1.5">
-                  <Sparkles className="size-4 text-primary" />
-                  Custom Care Plan Attached ({customPlan.planId})
-                </span>
-                <span className="font-mono text-muted-foreground">{customPlan.totalNeedsSelected} Tasks Configured</span>
+      <section className="container-page max-w-5xl py-10 space-y-6">
+        {/* Progress Bar */}
+        <nav aria-label="Booking progress" className="flex flex-wrap items-center gap-2">
+          {STEPS.map((label, idx) => {
+            const active = idx === step;
+            const past = idx < step;
+            return (
+              <button
+                key={label}
+                type="button"
+                disabled={!past && !active}
+                onClick={() => past && setStep(idx)}
+                className={cn(
+                  "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
+                  active
+                    ? "bg-primary text-primary-foreground shadow-2xs"
+                    : past
+                    ? "bg-primary-soft text-primary hover:bg-primary-soft/80 cursor-pointer"
+                    : "bg-muted text-muted-foreground/70 cursor-not-allowed"
+                )}
+              >
+                {idx + 1}. {label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="card-soft p-6 sm:p-8 shadow-soft space-y-6">
+          {/* SCREEN 1: SELECT DOMAIN */}
+          {step === 0 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-foreground">
+                  Choose a support domain
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Select whether you need human care &amp; travel assistance or assisted living technology.
+                </p>
               </div>
-              <p className="text-muted-foreground">
-                Your selected needs across {customPlan.recommendedModules?.map((m: any) => m.name).join(", ")} have been attached to this booking request. Our regional coordinator will review each specific task during confirmation.
-              </p>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                {config.domains.map((dom) => {
+                  const previewItems = config.offerings
+                    .filter((o) => o.domain === dom.id && o.active)
+                    .sort((a, b) => a.displayOrder - b.displayOrder);
+                  return (
+                    <div
+                      key={dom.id}
+                      className="rounded-3xl border border-border bg-card p-6 flex flex-col justify-between space-y-5 hover:border-primary/50 transition-all"
+                    >
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                          {dom.id === "care-and-services" ? "Domain A · Human Support" : "Domain B · Connected Safety"}
+                        </span>
+                        <h3 className="mt-1.5 font-display text-2xl font-semibold text-foreground">{dom.title}</h3>
+                        <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">{dom.description}</p>
+
+                        <ul className="mt-4 space-y-1.5 text-xs text-foreground">
+                          {previewItems.map((item) => (
+                            <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-secondary/40 px-2.5 py-1.5">
+                              <span className="font-medium">{item.name}</span>
+                              <span className="text-[10px] text-muted-foreground">{item.status}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="warm"
+                        className="w-full rounded-full font-semibold"
+                        onClick={() => {
+                          setDomain(dom.id);
+                          setStep(1);
+                        }}
+                      >
+                        Select {dom.title}
+                        <ArrowRight className="size-4" />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Separate Institutional & Saha Journeys */}
+              <div className="grid gap-3 sm:grid-cols-2 pt-2 border-t border-border/70 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setBizModalOpen(true)}
+                  className="flex items-center justify-between rounded-2xl border border-border bg-secondary/30 p-4 text-left hover:border-primary/50 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <Building2 className="size-5 text-primary shrink-0" />
+                    <div>
+                      <p className="font-semibold text-foreground">Hospitals, NGOs &amp; Institutional Partnerships</p>
+                      <p className="text-muted-foreground">Separate B2B &amp; institutional deployment pathway</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="size-4 text-primary shrink-0" />
+                </button>
+
+                <Link
+                  to="/become-an-attendant"
+                  className="flex items-center justify-between rounded-2xl border border-border bg-secondary/30 p-4 hover:border-primary/50 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <Briefcase className="size-5 text-terracotta shrink-0" />
+                    <div>
+                      <p className="font-semibold text-foreground">Apply to Become a Saha Professional</p>
+                      <p className="text-muted-foreground">Caregiver onboarding &amp; credential verification</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="size-4 text-terracotta shrink-0" />
+                </Link>
+              </div>
             </div>
           )}
-          {/* Step Progress Pills */}
-          <nav aria-label="Booking steps progress" className="flex flex-wrap gap-2">
-            {STEPS.map((s, i) => {
-              const isCurrent = i === step;
-              const isPast = i < step;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    if (isPast) setStep(i);
-                  }}
-                  disabled={!isPast && !isCurrent}
-                  aria-current={isCurrent ? "step" : undefined}
-                  className={cn(
-                    "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
-                    isCurrent
-                      ? "bg-primary text-primary-foreground shadow-2xs"
-                      : isPast
-                      ? "bg-primary-soft text-primary cursor-pointer hover:bg-primary-soft/80"
-                      : "bg-muted text-muted-foreground/60 cursor-not-allowed"
-                  )}
-                >
-                  {i + 1}. {s}
-                </button>
-              );
-            })}
-          </nav>
 
-          {/* Linear progress bar */}
-          <div className="mt-4" aria-hidden>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
-                style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-              />
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Step {step + 1} of {STEPS.length} — {STEPS[step]}
-            </p>
-          </div>
-
-          <div className="mt-8 space-y-6">
-            {/* Step 0: Customer */}
-            {step === 0 && (
-              <div className="space-y-4 animate-fade-in">
-                <h3 className="text-xl font-semibold">1. Primary Contact Information</h3>
-                <p className="text-sm text-muted-foreground">
-                  The primary family member who will coordinate with our regional center and receive shift updates.
-                </p>
+          {/* SCREEN 2: SELECT OFFERING */}
+          {step === 1 && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <Label htmlFor="name">Full Name *</Label>
-                  <Input
-                    id="name"
-                    value={f.name}
-                    onChange={set("name")}
-                    className="mt-1.5 h-12 rounded-xl"
-                    placeholder="e.g. Ramesh Krishnan"
-                    autoComplete="name"
-                    aria-invalid={Boolean(errors.name)}
-                    aria-describedby={errors.name ? "name-err" : undefined}
-                  />
-                  <Err k="name" />
-                </div>
-                <div>
-                  <Label htmlFor="mobile">Mobile Number (WhatsApp Enabled) *</Label>
-                  <Input
-                    id="mobile"
-                    inputMode="tel"
-                    value={f.mobile}
-                    onChange={set("mobile")}
-                    className="mt-1.5 h-12 rounded-xl"
-                    placeholder="98765 43210"
-                    autoComplete="tel"
-                    aria-invalid={Boolean(errors.mobile)}
-                    aria-describedby={errors.mobile ? "mobile-err" : undefined}
-                  />
-                  <Err k="mobile" />
-                </div>
-                <div>
-                  <Label htmlFor="email">Email Address (For Tax Invoices & Receipts)</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={f.email}
-                    onChange={set("email")}
-                    className="mt-1.5 h-12 rounded-xl"
-                    placeholder="care@example.com"
-                    autoComplete="email"
-                    aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? "email-err" : undefined}
-                  />
-                  <Err k="email" />
-                </div>
-              </div>
-            )}
-
-            {/* Step 1: Service */}
-            {step === 1 && (
-              <div className="space-y-4 animate-fade-in">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-xl font-semibold">2. Choose Care Service</h3>
-                    <p className="text-sm text-muted-foreground">Select a category or choose from our verified disciplines:</p>
-                  </div>
-                </div>
-
-                {/* Category Pills */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {[
-                    { id: "all", label: "All Disciplines" },
-                    { id: "care-at-home", label: "Home Care & Nursing", slugs: ["elderly-care", "post-natal-care", "home-personal-care", "nursing-services"] },
-                    { id: "hospital-assistance", label: "Hospital Assistance", slugs: ["hospital-attendants", "nursing-services"] },
-                    { id: "travel-assistance", label: "Travel & Mobility", slugs: ["pickup", "drop", "railway-assistance", "airport-pickup", "short-distance-companion", "travel-assistance"] },
-                    { id: "womens-mobility", label: "Women's Mobility", slugs: ["women-drivers", "security-support", "short-distance-companion", "travel-assistance"] },
-                    { id: "technology", label: "Assisted Living Tech", slugs: ["assisted-living-technology"] },
-                    { id: "family-support", label: "Family Support", slugs: ["home-personal-care", "lifestyle-support", "elderly-care"] },
-                    { id: "business-institutional", label: "Business & Institutional (B2B)", slugs: [] },
-                  ].map((c) => {
-                    const isSelected = bookingCat === c.id;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => {
-                          setBookingCat(c.id);
-                          if (c.id === "business-institutional") {
-                            setBizModalOpen(true);
-                          }
-                        }}
-                        className={cn(
-                          "rounded-full px-3 py-1.5 text-xs font-semibold transition-all min-h-[36px]",
-                          isSelected
-                            ? "bg-primary text-primary-foreground shadow-2xs"
-                            : "bg-secondary hover:bg-secondary/80 text-foreground"
-                        )}
-                      >
-                        {c.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {bookingCat === "business-institutional" ? (
-                  <div className="rounded-2xl border border-primary/30 bg-primary-soft/30 p-6 text-center space-y-3">
-                    <div className="size-12 rounded-full bg-primary/10 text-primary grid place-items-center mx-auto">
-                      <Building2 className="size-6" />
-                    </div>
-                    <h4 className="text-lg font-bold text-foreground">Hospital, Corporate & Institutional Partnerships</h4>
-                    <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                      For hospital ward attendant staffing, corporate employee caregiving benefits, or institutional care agreements with custom SLAs and corporate billing:
-                    </p>
-                    <Button
-                      type="button"
-                      variant="warm"
-                      size="lg"
-                      onClick={() => setBizModalOpen(true)}
-                      className="min-h-[44px]"
-                    >
-                      Submit Institutional Care RFP
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 max-h-[480px] overflow-y-auto pr-1">
-                    {BOOKABLE_SERVICES.filter((s) => {
-                      if (bookingCat === "all") return true;
-                      if (bookingCat === "care-at-home") return ["elderly-care", "post-natal-care", "home-personal-care", "nursing-services"].includes(s.slug);
-                      if (bookingCat === "hospital-assistance") return ["hospital-attendants", "nursing-services"].includes(s.slug);
-                      if (bookingCat === "travel-assistance") return ["pickup", "drop", "railway-assistance", "airport-pickup", "short-distance-companion", "travel-assistance"].includes(s.slug);
-                      if (bookingCat === "womens-mobility") return ["women-drivers", "security-support", "short-distance-companion", "travel-assistance"].includes(s.slug);
-                      if (bookingCat === "technology") return s.slug === "assisted-living-technology";
-                      if (bookingCat === "family-support") return ["home-personal-care", "lifestyle-support", "elderly-care"].includes(s.slug);
-                      return true;
-                    }).map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => setF({ ...f, serviceId: s.slug })}
-                        aria-pressed={f.serviceId === s.slug}
-                        className={cn(
-                          "rounded-2xl border p-4 text-left transition-all",
-                          f.serviceId === s.slug
-                            ? "border-primary bg-primary-soft/70 shadow-2xs ring-2 ring-primary/20"
-                            : "border-border hover:border-primary/50 bg-card"
-                        )}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold uppercase text-terracotta">{s.category}</span>
-                          <span className="text-xs font-bold text-muted-foreground">★ {s.rating}</span>
-                        </div>
-                        <p className="mt-1 text-base font-semibold">{s.name}</p>
-                        <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{s.shortDesc}</p>
-                        <p className="mt-3 font-display text-sm font-bold text-primary">
-                          {s.startingPrice > 0 ? (
-                            <>
-                              {formatINR(s.startingPrice)}
-                              <span className="font-normal text-xs text-muted-foreground">/{s.pricingUnit}</span>
-                            </>
-                          ) : (
-                            <span className="text-xs">Demo / Assessment Request</span>
-                          )}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {/* Clinical & Service Boundaries Callout */}
-                {f.serviceId === "nursing-services" && (
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                    <AlertCircle className="size-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-                    <div>
-                      <strong className="block font-semibold">Clinical Nursing Prerequisite:</strong>
-                      Home nursing requires an active physician prescription and an initial clinical intake review. Attendants are strictly non-clinical; qualified GNM/B.Sc nurses perform clinical procedures.
-                    </div>
-                  </div>
-                )}
-                {f.serviceId === "hospital-attendants" && (
-                  <div className="rounded-xl border border-primary/30 bg-primary-soft/40 p-3.5 text-xs text-foreground/90 flex items-start gap-2">
-                    <ShieldCheck className="size-4 shrink-0 text-primary mt-0.5" />
-                    <div>
-                      <strong className="block font-semibold text-primary">Hospital Attendant Scope of Care:</strong>
-                      Attendants provide continuous non-clinical bedside comfort (repositioning, hygiene, feeding support, and ambulation). Ward nursing and medication administration remain hospital staff responsibilities.
-                    </div>
-                  </div>
-                )}
-                {f.serviceId === "travel-assistance" && (
-                  <div className="rounded-xl border border-primary/30 bg-primary-soft/40 p-3.5 text-xs text-foreground/90 flex items-start gap-2">
-                    <MapPin className="size-4 shrink-0 text-primary mt-0.5" />
-                    <div>
-                      <strong className="block font-semibold text-primary">Assisted Travel Boundary:</strong>
-                      LifeSakhi provides physical accompaniment and safety supervision during transit. Flight tickets, rail fares, and passenger transit tickets are booked and paid directly by the client.
-                    </div>
-                  </div>
-                )}
-                <Err k="serviceId" />
-              </div>
-            )}
-
-            {/* Step 2: Location */}
-            {step === 2 && (
-              <div className="space-y-4 animate-fade-in">
-                <h3 className="text-xl font-semibold">3. Service Location</h3>
-                <p className="text-sm text-muted-foreground">
-                  Where should your Saha report? We maintain local clusters in all active metro zones.
-                </p>
-
-                {/* Planned City Expression of Interest Notice */}
-                <div className="rounded-xl border border-border bg-secondary/40 p-3.5 text-xs text-muted-foreground flex items-start gap-2.5">
-                  <MapPin className="size-4 text-primary shrink-0 mt-0.5" />
-                  <p>
-                    Looking for services in <strong>Kochi, Mysuru, or Pune</strong>? Direct instant bookings are limited to our 4 active metros.{" "}
-                    <Link to="/contact" search={{ intent: "city_interest" }} className="text-primary font-semibold underline underline-offset-2">
-                      Submit an Expression of Interest →
-                    </Link>
+                  <h2 className="font-display text-2xl font-semibold text-foreground">
+                    {domain === "technology"
+                      ? "Select an Assisted Living Technology"
+                      : "Select a Care or Travel Service"}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Only questions relevant to your chosen service will appear next.
                   </p>
                 </div>
-
-                <div>
-                  <Label htmlFor="city">Metropolitan City *</Label>
-                  <select
-                    id="city"
-                    value={f.city}
-                    onChange={set("city")}
-                    aria-invalid={Boolean(errors.city)}
-                    aria-describedby={errors.city ? "city-err" : undefined}
-                    className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-                  >
-                    <option value="">Select a city</option>
-                    {CITIES.map((c) => (
-                      <option key={c.slug} value={c.name}>
-                        {c.name} ({c.state}) — SLA {c.dispatch}
-                      </option>
-                    ))}
-                  </select>
-                  <Err k="city" />
-                </div>
-                <div>
-                  <Label htmlFor="loc">Detailed Street Address / Landmark / Hospital *</Label>
-                  <Input
-                    id="loc"
-                    value={f.location}
-                    onChange={set("location")}
-                    className="mt-1.5 h-12 rounded-xl"
-                    placeholder="e.g. Flat 302, Palm Grove Apts, Indiranagar OR Apollo Hospital Greams Rd"
-                    aria-invalid={Boolean(errors.location)}
-                    aria-describedby={errors.location ? "location-err" : undefined}
-                  />
-                  <Err k="location" />
-                </div>
-
-                {/* Service-Level City Availability Confirmation */}
-                {cityAvailability && (
-                  <div
-                    className={cn(
-                      "rounded-2xl border p-4 text-xs space-y-1.5",
-                      cityAvailability.canBookDirectly
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-foreground"
-                        : cityAvailability.requiresAssessment
-                        ? "border-amber-500/30 bg-amber-500/10 text-foreground"
-                        : "border-destructive/40 bg-destructive/10 text-destructive"
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold uppercase tracking-wider">
-                        Availability in {cityAvailability.cityName}: {cityAvailability.readiness}
-                      </span>
-                      {cityAvailability.backupSLA && (
-                        <span className="font-semibold text-primary">{cityAvailability.backupSLA}</span>
-                      )}
-                    </div>
-                    <p className="text-muted-foreground leading-relaxed">{cityAvailability.message}</p>
-                  </div>
-                )}
-
-                <div className="grid h-40 place-items-center rounded-2xl border border-dashed border-border bg-secondary/50 p-6 text-center text-sm text-muted-foreground">
-                  <div>
-                    <MapPin className="mx-auto mb-2 size-6 text-primary" />
-                    <p className="font-medium text-foreground">Cluster Dispatch Available</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Coordinates captured securely for 24/7 command center check-in and transit tracking.
-                    </p>
-                  </div>
-                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full text-xs"
+                  onClick={() => setDomain(domain === "care-and-services" ? "technology" : "care-and-services")}
+                >
+                  Switch to {domain === "care-and-services" ? "Technology" : "Care & Services"}
+                </Button>
               </div>
-            )}
 
-            {/* Step 3: Schedule */}
-            {step === 3 && (
-              <div className="space-y-4 animate-fade-in">
-                <h3 className="text-xl font-semibold">4. Shift Schedule & Duration</h3>
-                <p className="text-sm text-muted-foreground">
-                  Specify the start date and expected duration. Schedules can be adjusted later through your coordinator.
-                </p>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <Label htmlFor="date">Start Date *</Label>
-                    <Input
-                      id="date"
-                      type="date"
-                      min={new Date().toISOString().slice(0, 10)}
-                      value={f.date}
-                      onChange={set("date")}
-                      className="mt-1.5 h-12 rounded-xl"
-                      aria-invalid={Boolean(errors.date)}
-                      aria-describedby={errors.date ? "date-err" : undefined}
-                    />
-                    <Err k="date" />
-                  </div>
-                  <div>
-                    <Label htmlFor="time">Shift Start Time *</Label>
-                    <Input
-                      id="time"
-                      type="time"
-                      value={f.time}
-                      onChange={set("time")}
-                      className="mt-1.5 h-12 rounded-xl"
-                      aria-invalid={Boolean(errors.time)}
-                      aria-describedby={errors.time ? "time-err" : undefined}
-                    />
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {[
-                        { t: "08:00", label: "8 AM Day" },
-                        { t: "13:00", label: "1 PM Aft" },
-                        { t: "17:00", label: "5 PM Eve" },
-                        { t: "20:00", label: "8 PM Night" },
-                      ].map((slot) => (
-                        <button
-                          key={slot.t}
-                          type="button"
-                          onClick={() => setF({ ...f, time: slot.t })}
-                          className={cn(
-                            "px-2 py-0.5 rounded text-[10px] font-semibold border transition-all",
-                            f.time === slot.t
-                              ? "bg-primary text-primary-foreground border-primary"
-                              : "bg-secondary/40 text-muted-foreground border-border hover:text-foreground"
-                          )}
-                        >
-                          {slot.label}
-                        </button>
-                      ))}
-                    </div>
-                    <Err k="time" />
-                  </div>
-                  <div>
-                    <Label htmlFor="dur">{svc?.pricingUnit === "trip" ? "Number of Trips" : "Total Days"} *</Label>
-                    <Input
-                      id="dur"
-                      type="number"
-                      min={1}
-                      max={90}
-                      value={f.duration}
-                      onChange={set("duration")}
-                      className="mt-1.5 h-12 rounded-xl"
-                      aria-invalid={Boolean(errors.duration)}
-                      aria-describedby={errors.duration ? "duration-err" : undefined}
-                    />
-                    <Err k="duration" />
-                  </div>
-                </div>
-                <p className="rounded-xl bg-primary-soft/50 p-3 text-xs text-primary font-medium">
-                  Priority Standby Backup: If your assigned Saha is unavailable due to an unexpected emergency, our regional coordinator prioritizes standby replacement dispatch to minimize care disruption.
-                </p>
-              </div>
-            )}
-
-            {/* Step 4: Requirements & Service-Specific Fields */}
-            {step === 4 && (
-              <div className="space-y-5 animate-fade-in">
-                <h3 className="text-xl font-semibold">5. {supportSvc ? `${supportSvc.name} Details` : "Specific Care Preferences"}</h3>
-
-                {supportSvc && supportSvc.fields.length > 0 && (
-                  <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-border bg-secondary/25 p-4">
-                    {supportSvc.fields.map((fld: BookingFieldDef) => {
-                      const opts = resolveFieldOptions(fld, f.city || "Bengaluru");
-                      const val = f.serviceDetails?.[fld.name];
-                      const errKey = `detail_${fld.name}`;
-                      if (fld.type === "multiselect") {
-                        const selected = Array.isArray(val) ? val : [];
-                        return (
-                          <div key={fld.name} className="sm:col-span-2 space-y-2">
-                            <Label>{fld.label}{fld.required ? " *" : ""}</Label>
-                            <div className="flex flex-wrap gap-2">
-                              {opts.map((opt) => {
-                                const active = selected.includes(opt);
-                                return (
-                                  <button
-                                    key={opt}
-                                    type="button"
-                                    onClick={() =>
-                                      setDetail(
-                                        fld.name,
-                                        active ? selected.filter((x) => x !== opt) : [...selected, opt]
-                                      )
-                                    }
-                                    className={cn(
-                                      "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-                                      active
-                                        ? "bg-primary text-primary-foreground border-primary"
-                                        : "bg-card text-foreground border-border hover:border-primary/60"
-                                    )}
-                                  >
-                                    {opt}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            <Err k={errKey} />
-                          </div>
-                        );
-                      }
-                      if (fld.type === "select") {
-                        return (
-                          <div key={fld.name}>
-                            <Label htmlFor={errKey}>{fld.label}{fld.required ? " *" : ""}</Label>
-                            <select
-                              id={errKey}
-                              value={String(val || "")}
-                              onChange={(e) => setDetail(fld.name, e.target.value)}
-                              className="mt-1.5 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm focus:border-primary outline-none"
-                            >
-                              <option value="">Select {fld.label.toLowerCase()}</option>
-                              {opts.map((opt) => (
-                                <option key={opt} value={opt}>{opt}</option>
-                              ))}
-                            </select>
-                            {fld.helper && <p className="mt-1 text-[11px] text-muted-foreground">{fld.helper}</p>}
-                            <Err k={errKey} />
-                          </div>
-                        );
-                      }
-                      return (
-                        <div key={fld.name}>
-                          <Label htmlFor={errKey}>{fld.label}{fld.required ? " *" : ""}</Label>
-                          <Input
-                            id={errKey}
-                            type={fld.type === "number" ? "number" : fld.type === "date" ? "date" : fld.type === "tel" ? "tel" : "text"}
-                            value={String(val || "")}
-                            onChange={(e) => setDetail(fld.name, e.target.value)}
-                            placeholder={fld.placeholder}
-                            className="mt-1.5 h-11 rounded-xl"
-                          />
-                          <Err k={errKey} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <Label htmlFor="lang">Preferred Language of Communication</Label>
-                    <select
-                      id="lang"
-                      value={f.preferredLanguage}
-                      onChange={set("preferredLanguage")}
-                      className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-sm focus:border-primary outline-none"
-                    >
-                      <option value="Tamil">Tamil</option>
-                      <option value="Kannada">Kannada</option>
-                      <option value="Telugu">Telugu</option>
-                      <option value="Hindi">Hindi</option>
-                      <option value="English">English</option>
-                      <option value="Malayalam">Malayalam</option>
-                    </select>
-                  </div>
-                  <div>
-                    <Label htmlFor="emergencyContact">Emergency Contact Number</Label>
-                    <Input
-                      id="emergencyContact"
-                      type="tel"
-                      value={f.emergencyContact}
-                      onChange={set("emergencyContact")}
-                      className="mt-1.5 h-12 rounded-xl"
-                      placeholder="+91 98XXX XXXXX"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="notes">Additional Instructions & Mobility Details</Label>
-                  <Textarea
-                    id="notes"
-                    rows={4}
-                    value={f.notes}
-                    onChange={set("notes")}
-                    className="mt-1.5 rounded-xl text-sm"
-                    placeholder="Any additional medical, mobility, luggage or handover notes."
-                  />
-                  <Err k="notes" />
-                </div>
-              </div>
-            )}
-
-            {/* Step 5: Verification & Review */}
-            {step === 5 && (
-              <div className="space-y-6 animate-fade-in">
-                <h3 className="text-xl font-semibold">6. Review & Verification</h3>
-                <div className="flex items-start gap-3 rounded-2xl bg-secondary/60 p-4 text-sm leading-relaxed">
-                  <ShieldCheck className="size-5 shrink-0 text-primary mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-foreground">Verified Coordinator Confirmation</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      We will call <strong>{f.mobile}</strong> to confirm your shift requirements and share your assigned Saha's verified credential card before dispatch.
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="promo">Promotional Voucher</Label>
-                  <div className="mt-1.5 flex gap-2">
-                    <Input
-                      id="promo"
-                      value={promoInput}
-                      onChange={(e) => setPromoInput(e.target.value)}
-                      className="h-12 uppercase rounded-xl"
-                      placeholder="e.g. CARECOMBO15"
-                    />
-                    <Button
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {domainOfferings.map((o) => {
+                  const Icon = ICON_MAP[o.iconName] || Heart;
+                  const selected = offeringId === o.id;
+                  return (
+                    <button
+                      key={o.id}
                       type="button"
-                      variant="outline"
-                      className="h-12 px-5"
-                      onClick={() => {
-                        const p = findPromo(promoInput);
-                        if (p) {
-                          setPromo(p.code);
-                          setErrors({});
-                          track("promo_apply", { code: p.code });
-                        } else {
-                          setPromo(null);
-                          setErrors({ promo: "Promo code not recognized or expired." });
-                        }
-                      }}
+                      onClick={() => handleSelectOffering(o)}
+                      className={cn(
+                        "rounded-2xl border p-5 text-left transition-all flex flex-col justify-between space-y-3",
+                        selected
+                          ? "border-primary bg-primary-soft/50 ring-2 ring-primary/20"
+                          : "border-border bg-card hover:border-primary/50"
+                      )}
                     >
-                      Apply
-                    </Button>
-                  </div>
-                  <Err k="promo" />
-                  {promo && <p className="mt-1.5 text-xs font-semibold text-primary">Coupon {promo} active! Discount applied.</p>}
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary">
+                            <Icon className="size-4" />
+                          </span>
+                          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-foreground">
+                            {o.status}
+                          </span>
+                        </div>
+                        <h3 className="mt-3 font-semibold text-base text-foreground">{o.name}</h3>
+                        <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{o.shortDesc}</p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                        {o.domain === "technology" ? "Request / Explore" : "Select Service"}
+                        <ArrowRight className="size-3.5" />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.offering && <p role="alert" className="text-xs font-semibold text-destructive">{errors.offering}</p>}
+            </div>
+          )}
+
+          {/* SCREEN 3: SERVICE-SPECIFIC REQUIREMENTS */}
+          {step === 2 && activeOffering && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-4">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                    {activeOffering.status} · Form v{config.version}
+                  </span>
+                  <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
+                    {activeOffering.name} Requirements
+                  </h2>
+                  <p className="mt-1 text-xs sm:text-sm text-muted-foreground">{activeOffering.shortDesc}</p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full text-xs"
+                  onClick={() => setStep(1)}
+                >
+                  Change Service
+                </Button>
+              </div>
+
+              {activeOffering.requiresClinicalReview && (
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-foreground flex items-start gap-2">
+                  <AlertCircle className="size-4 shrink-0 text-amber-700 mt-0.5" />
+                  <span>
+                    <strong>Clinical Scope &amp; Review:</strong> Nursing procedures require a valid doctor prescription and licensed GNM/B.Sc qualification verification. General attendants are never assigned clinical tasks.
+                  </span>
+                </div>
+              )}
+
+              <DynamicQuestionRenderer
+                questions={activeOffering.questions}
+                answers={answers}
+                onChange={(qId, val) => setAnswers((prev) => ({ ...prev, [qId]: val }))}
+                city={customer.city || "Bengaluru"}
+                errors={errors}
+                customNotes={customNotes}
+                onCustomNotesChange={setCustomNotes}
+                uploadedDocs={uploadedDocs}
+                onAddDocument={(doc) => setUploadedDocs((prev) => [...prev, doc])}
+                onRemoveDocument={(idx) => setUploadedDocs((prev) => prev.filter((_, i) => i !== idx))}
+              />
+            </div>
+          )}
+
+          {/* SCREEN 4: WHO, WHERE & WHEN */}
+          {step === 3 && activeOffering && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-foreground">
+                  Who, Where &amp; When
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Confirm customer contact details, recipient profile(s), city availability, and schedule.
+                </p>
+              </div>
+
+              <RecipientAndScheduleStep
+                domain={activeOffering.domain}
+                offeringSlug={activeOffering.slug}
+                customer={customer}
+                onCustomerChange={(patch) => setCustomer((prev) => ({ ...prev, ...patch }))}
+                recipients={recipients}
+                onRecipientsChange={setRecipients}
+                savedFamilyMembers={savedMembers}
+                schedule={schedule}
+                onScheduleChange={(patch) => setSchedule((prev) => ({ ...prev, ...patch }))}
+                cityConfigs={cityConfigs}
+                errors={errors}
+              />
+            </div>
+          )}
+
+          {/* SCREEN 5: REVIEW & SUBMIT */}
+          {step === 4 && activeOffering && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-foreground">
+                  Review Your Request
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Verify your details before submitting. Nothing is charged online until coordinator confirmation.
+                </p>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border border-border bg-secondary/25 p-5 space-y-2 text-xs">
+                  <p className="font-bold uppercase tracking-wider text-primary">Selected Service &amp; Schedule</p>
+                  <p><strong>Domain:</strong> {activeOffering.domain === "technology" ? "Technology for Assisted Living" : "Care & Services"}</p>
+                  <p><strong>Offering:</strong> {activeOffering.name} ({activeOffering.status})</p>
+                  <p><strong>Customer:</strong> {customer.name} ({customer.mobile})</p>
+                  <p><strong>Recipient(s):</strong> {recipients.map((r) => `${r.fullName} (${r.relationship})`).join(", ")}</p>
+                  <p><strong>Location:</strong> {[schedule.serviceArea, schedule.fullAddress, customer.city].filter(Boolean).join(", ")}</p>
+                  <p><strong>Schedule:</strong> {schedule.startDate} at {schedule.startTime} · {schedule.recurrence}</p>
+                </div>
+
+                {/* Centralised Pricing Summary */}
+                <div className="rounded-2xl border border-primary/25 bg-primary-soft/25 p-5 space-y-2 text-xs">
+                  <p className="font-bold uppercase tracking-wider text-primary">
+                    Transparent Pricing (Config v{priceSummary.version})
+                  </p>
+                  {priceSummary.isConfigured && priceSummary.estimatedTotal !== null ? (
+                    <>
+                      <div className="flex justify-between">
+                        <span>Base ({schedule.duration} {priceSummary.unitLabel}):</span>
+                        <span className="font-semibold">{formatINR(priceSummary.basePrice || 0)}</span>
+                      </div>
+                      {priceSummary.discount > 0 && (
+                        <div className="flex justify-between text-emerald-700">
+                          <span>Promo Discount ({promoCode}):</span>
+                          <span>-{formatINR(priceSummary.discount)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span>18% Statutory GST:</span>
+                        <span>{formatINR(priceSummary.gst || 0)}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-border pt-2 text-sm font-bold text-foreground">
+                        <span>Estimated Total ({priceSummary.isConfirmed ? "Confirmed" : "Indicative"}):</span>
+                        <span>{formatINR(priceSummary.estimatedTotal)}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm font-semibold text-foreground py-2">
+                      {priceSummary.displayMessage}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-muted-foreground">{priceSummary.displayMessage}</p>
+
+                  {priceSummary.isConfigured && (
+                    <div className="flex gap-2 pt-2">
+                      <Input
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder="Promo code (e.g. CARECOMBO15)"
+                        className="h-9 text-xs uppercase rounded-xl"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const m = findPromo(promoInput);
+                          if (m) {
+                            setPromoCode(m.code);
+                            setErrors({});
+                          } else {
+                            setPromoCode(null);
+                            setErrors({ promo: "Promo code not recognised." });
+                          }
+                        }}
+                      >
+                        Apply
+                      </Button>
+                    </div>
+                  )}
+                  {errors.promo && <p className="text-xs text-destructive">{errors.promo}</p>}
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Actionable Error & Retry Banner */}
+              {/* Emergency Disclaimer */}
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-foreground">
+                <strong>Important Safety Notice:</strong> LifeSakhi is not an emergency ambulance or acute emergency-response service. In a medical emergency, call <strong>108 / 112</strong> or go to the nearest hospital emergency room immediately.
+              </div>
+
+              {/* Explicit DPDP Consent */}
+              <label className="flex items-start gap-2.5 rounded-2xl border border-border bg-card p-4 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  className="mt-0.5 size-4"
+                />
+                <span className="text-muted-foreground leading-relaxed">
+                  I consent to LifeSakhi storing these care/technology requirements so a verified coordinator can review availability, match qualified personnel, and contact me via {customer.preferredChannel}.
+                </span>
+              </label>
+              {errors.consent && <p role="alert" className="text-xs font-semibold text-destructive">{errors.consent}</p>}
+            </div>
+          )}
+
           {submitError && (
-            <div className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive flex items-start gap-3 animate-fade-in">
-              <AlertCircle className="size-5 shrink-0 mt-0.5" />
-              <div className="flex-1 space-y-2">
-                <p className="font-semibold">Submission Not Completed</p>
-                <p className="text-xs text-foreground/90">{submitError}</p>
-                <div className="pt-1 flex flex-wrap items-center gap-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="default"
-                    onClick={submit}
-                    disabled={submitting}
-                    className="gap-1.5 min-h-[36px]"
-                  >
-                    <RefreshCw className={cn("size-3.5", submitting && "animate-spin")} />
+            <div role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-xs text-destructive flex items-start gap-2.5">
+              <AlertCircle className="size-4 shrink-0 mt-0.5" />
+              <div className="space-y-2">
+                <p>{submitError}</p>
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" onClick={handleSubmit} disabled={submitting}>
+                    <RefreshCw className={cn("size-3.5 mr-1", submitting && "animate-spin")} />
                     Retry Submission
                   </Button>
-                  <a
-                    href={`tel:${SITE.SUPPORT_PHONE_TEL}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline min-h-[36px]"
-                  >
-                    <Phone className="size-3" /> Call Helpline {SITE.SUPPORT_PHONE}
+                  <a href={`tel:${SITE.SUPPORT_PHONE_TEL}`} className="inline-flex items-center gap-1 font-semibold underline">
+                    <Phone className="size-3" /> {SITE.SUPPORT_PHONE}
                   </a>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Stepper Controls */}
-          <div className="mt-8 flex items-center justify-between gap-4 border-t border-border pt-6">
-            <Button
-              variant="outline"
-              disabled={step === 0}
-              onClick={() => setStep(step - 1)}
-              className="gap-2"
-            >
-              <ArrowLeft className="size-4" /> Previous
-            </Button>
-
-            {step < STEPS.length - 1 ? (
-              <Button onClick={next} className="gap-2">
-                Next: {STEPS[step + 1]} <ArrowRight className="size-4" />
+          {/* Navigation Controls */}
+          {step > 0 && (
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setStep((s) => Math.max(0, s - 1))}
+                className="rounded-full"
+              >
+                <ArrowLeft className="size-4 mr-1" /> Back
               </Button>
-            ) : (
-              <Button onClick={submit} disabled={submitting} className="gap-2" variant="warm">
-                {submitting ? "Confirming Dispatch…" : "Submit Care Request"}
-              </Button>
-            )}
-          </div>
-        </div>
 
-        {/* Live Transparent Price Summary Sidebar */}
-        <aside className="card-soft h-fit p-6 lg:sticky lg:top-24 space-y-6" aria-label="Price summary">
-          <div>
-            <span className="eyebrow">Itemized Invoice</span>
-            <h2 className="mt-1 text-2xl font-semibold">Pricing Summary</h2>
-          </div>
-
-          {customPlan && (
-            <div className="rounded-2xl border border-primary/20 bg-primary-soft/30 p-4 text-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-primary">Custom Plan: {customPlan.planId}</span>
-                <span className="text-muted-foreground">{customPlan.totalNeedsSelected} Tasks</span>
-              </div>
-              <p className="text-muted-foreground">
-                Modules: {customPlan.recommendedModules?.map((m: any) => m.name).join(", ")}
-              </p>
-              {customPlan.pricing?.estimatedSavings > 0 && (
-                <p className="text-primary font-medium">
-                  Consolidated Bundle: Save ₹{customPlan.pricing.estimatedSavings.toLocaleString("en-IN")} vs separate bookings
-                </p>
+              {step < STEPS.length - 1 ? (
+                step >= 2 && (
+                  <Button type="button" variant="warm" onClick={handleNext} className="rounded-full font-semibold">
+                    Continue
+                    <ArrowRight className="size-4 ml-1" />
+                  </Button>
+                )
+              ) : (
+                <Button
+                  type="button"
+                  variant="warm"
+                  disabled={submitting}
+                  onClick={handleSubmit}
+                  className="rounded-full font-semibold"
+                >
+                  {submitting ? "Submitting..." : "Submit Request"}
+                  <CheckCircle2 className="size-4 ml-1" />
+                </Button>
               )}
             </div>
           )}
-          <div>
-          </div>
-
-          {svc ? (
-            <div className="space-y-4">
-              <div className="rounded-2xl bg-secondary/50 p-4">
-                <p className="text-xs font-bold uppercase text-terracotta">{svc.category}</p>
-                <p className="mt-1 text-lg font-semibold">{svc.name}</p>
-                <p className="text-xs text-muted-foreground mt-1">Starting at {formatINR(svc.startingPrice)}/{svc.pricingUnit}</p>
-              </div>
-
-              <dl className="space-y-2.5 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">
-                    Base Care ({totals.units} {svc.pricingUnit === "trip" ? "trip" : "day"}{totals.units > 1 ? "s" : ""})
-                  </dt>
-                  <dd className="font-medium">{formatINR(totals.subtotal)}</dd>
-                </div>
-
-                {totals.discount > 0 && (
-                  <div className="flex justify-between text-primary font-medium">
-                    <dt>Voucher Discount ({promo})</dt>
-                    <dd>−{formatINR(totals.discount)}</dd>
-                  </div>
-                )}
-
-                <div className="flex justify-between text-muted-foreground">
-                  <dt>GST (18% Statutory Tax)</dt>
-                  <dd>{formatINR(totals.gst)}</dd>
-                </div>
-
-                <div className="flex justify-between border-t border-border pt-3 text-lg font-bold text-foreground">
-                  <dt>Total Final Amount</dt>
-                  <dd className="font-display text-2xl text-primary">{formatINR(totals.finalAmount)}</dd>
-                </div>
-              </dl>
-
-              <div className="space-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
-                <p className="flex items-center gap-2">
-                  <ShieldCheck className="size-4 text-primary shrink-0" />
-                  <span>Full refund protection before dispatch</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-primary shrink-0" />
-                  <span>Official 18% GST statutory tax invoice provided</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Sparkles className="size-4 text-primary shrink-0" />
-                  <span>Zero dispatcher surcharges or hidden commissions</span>
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              <p>Please select a service in Step 2 to generate an itemized price quotation.</p>
-            </div>
-          )}
-
-          <PredictableNextSteps variant="compact" />
-
-          <div className="rounded-xl bg-card border border-border p-4 text-xs text-muted-foreground leading-relaxed">
-            Need urgent hospital or elder dispatch today? Call our 24/7 command hotline directly at{" "}
-            <a href={`tel:${SITE.SUPPORT_PHONE_TEL}`} className="font-bold text-primary hover:underline">{SITE.SUPPORT_PHONE}</a>.
-          </div>
-        </aside>
+        </div>
       </section>
 
-      <BusinessEnquiryModal
-        open={bizModalOpen}
-        onOpenChange={setBizModalOpen}
-      />
+      <BusinessEnquiryModal open={bizModalOpen} onOpenChange={setBizModalOpen} />
     </>
   );
 }

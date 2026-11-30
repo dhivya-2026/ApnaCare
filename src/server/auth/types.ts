@@ -5,14 +5,19 @@ export type AccountStatus = "active" | "inactive" | "pending_approval" | "suspen
 export type VerificationStatus = "pending" | "verified" | "rejected";
 
 export type BookingStatus =
+  | "draft"
   | "requested"
   | "under_review"
+  | "awaiting_information"
   | "availability_checking"
+  | "matching"
+  | "assignment_proposed"
   | "confirmed"
   | "assigned"
   | "in_progress"
   | "completed"
-  | "cancelled";
+  | "cancelled"
+  | "rejected";
 
 export type AssignmentStatus =
   | "offered"
@@ -145,6 +150,18 @@ export interface BookingRecord {
   service_details?: Record<string, string | string[]>;
   handover_confirmed_to?: string;
   completion_report?: string;
+  domain?: "care-and-services" | "technology";
+  form_version?: number;
+  pricing_version?: number;
+  pricing_summary?: Record<string, unknown>;
+  customer_profile?: Record<string, unknown>;
+  recipients?: Array<Record<string, unknown>>;
+  responses?: Record<string, unknown>;
+  documents?: Array<{ name: string; size: number; type: string; verified: boolean }>;
+  clinical_review_required?: boolean;
+  missing_info_flag?: boolean;
+  consent_recorded?: boolean;
+  status_history?: Array<{ status: BookingStatus; timestamp: string; actor: string; note?: string }>;
   booking_status: BookingStatus;
   assigned_attendant_id?: string;
   assigned_attendant_name?: string;

@@ -12,14 +12,62 @@ import {
   findMatchingAttendants,
   getAllPendingDocuments,
   verifyDocument,
+  getBookingSystemConfig,
+  saveBookingSystemConfigDraft,
+  publishBookingSystemConfig,
+  updatePricingRules,
+  updateCityConfigs,
 } from "../sheets-dal";
 import { jsonResponse, errorResponse, parseJsonBody, authenticateRequest } from "../utils";
 
 export async function handleAdminAction(request: Request, action: string): Promise<Response> {
+  const url = new URL(request.url);
+  const method = request.method.toUpperCase();
+
+  // Public published configuration read for universal booking page
+  if (action === "config" && method === "GET" && url.searchParams.get("public") === "1") {
+    const data = await getBookingSystemConfig();
+    return jsonResponse({
+      config: data.config,
+      pricingRules: data.pricingRules,
+      pricingVersion: data.pricingVersion,
+      cityConfigs: data.cityConfigs,
+    });
+  }
+
   const { session, errorResponse: authErr } = await authenticateRequest(request, ["admin", "super_admin"]);
   if (authErr || !session) return authErr || errorResponse("Admin privileges required", 403);
 
-  const method = request.method.toUpperCase();
+  // Admin Configuration Builder: GET / POST
+  if (action === "config") {
+    if (method === "GET") {
+      const data = await getBookingSystemConfig();
+      return jsonResponse(data);
+    }
+    if (method === "POST" || method === "PUT") {
+      const body = await parseJsonBody(request);
+      if (!body || !body.operation) {
+        return errorResponse("operation is required (save_draft | publish | update_pricing | update_cities)", 400);
+      }
+      if (body.operation === "save_draft" && body.draftConfig) {
+        const saved = await saveBookingSystemConfigDraft(body.draftConfig, session.userId);
+        return jsonResponse({ success: true, draftConfig: saved });
+      }
+      if (body.operation === "publish") {
+        const published = await publishBookingSystemConfig(session.userId);
+        return jsonResponse({ success: true, config: published });
+      }
+      if (body.operation === "update_pricing" && Array.isArray(body.pricingRules)) {
+        const res = await updatePricingRules(body.pricingRules, session.userId);
+        return jsonResponse({ success: true, ...res });
+      }
+      if (body.operation === "update_cities" && Array.isArray(body.cityConfigs)) {
+        const cities = await updateCityConfigs(body.cityConfigs, session.userId);
+        return jsonResponse({ success: true, cityConfigs: cities });
+      }
+      return errorResponse("Invalid config operation", 400);
+    }
+  }
 
   // 1. Overview Statistics
   if (action === "overview" || action === "stats") {

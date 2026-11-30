@@ -15,6 +15,17 @@ import {
   VerificationStatus,
 } from "./types";
 import { hashPassword } from "./password";
+import {
+  DEFAULT_BOOKING_CONFIG,
+  type BookingConfigBundle,
+} from "../../data/universalBookingConfig";
+import {
+  DEFAULT_PRICING_RULES,
+  DEFAULT_PRICING_VERSION,
+  DEFAULT_CITY_CONFIGS,
+  type PricingRuleConfig,
+  type CityAvailabilityConfig,
+} from "../../data/bookingPricingAndCities";
 
 const APPS_SCRIPT_URL =
   process.env.APNACARE_OPERATIONS_SCRIPT_URL ||
@@ -36,6 +47,11 @@ class InMemoryDb {
   timelineEvents: Map<string, CareTimelineEvent[]> = new Map();
   documents: Map<string, DocumentRecord> = new Map();
   activityLogs: ActivityLogRecord[] = [];
+  publishedBookingConfig: BookingConfigBundle = JSON.parse(JSON.stringify(DEFAULT_BOOKING_CONFIG));
+  draftBookingConfig: BookingConfigBundle = JSON.parse(JSON.stringify(DEFAULT_BOOKING_CONFIG));
+  pricingRules: PricingRuleConfig[] = JSON.parse(JSON.stringify(DEFAULT_PRICING_RULES));
+  pricingVersion = DEFAULT_PRICING_VERSION;
+  cityConfigs: CityAvailabilityConfig[] = JSON.parse(JSON.stringify(DEFAULT_CITY_CONFIGS));
   initialized = false;
 
   async initDefaults() {
@@ -563,6 +579,14 @@ export async function createBooking(
     ...data,
     booking_id: bookingId,
     booking_status: data.booking_status || "requested",
+    status_history: [
+      {
+        status: data.booking_status || "requested",
+        timestamp: now,
+        actor: data.customer_name || "Customer",
+        note: "Booking request created",
+      },
+    ],
     created_at: now,
     updated_at: now,
   };
@@ -610,6 +634,16 @@ export async function updateBooking(
   const updated: BookingRecord = {
     ...booking,
     ...updates,
+    status_history: updates.booking_status
+      ? [
+          ...(booking.status_history || []),
+          {
+            status: updates.booking_status,
+            timestamp: new Date().toISOString(),
+            actor: "Operations",
+          },
+        ]
+      : booking.status_history,
     updated_at: new Date().toISOString(),
   };
   memoryDb.bookings.set(bookingId, updated);
@@ -1010,7 +1044,24 @@ export async function findMatchingAttendants(bookingId: string): Promise<SahaMat
       conflictWarning = `Geographic Incompatibility: Attendant in ${att.city}, service in ${booking.city}`;
     }
 
-    // 3. Service Category & Skills Compatibility
+    // 3. Service Category & Hard Clinical Scope Eligibility
+    const requiresNurse =
+      Boolean(booking.clinical_review_required) ||
+      booking.service_category.toLowerCase().includes("nursing");
+
+    if (requiresNurse) {
+      const qualText = att.qualifications.toLowerCase();
+      const isLicensedNurse =
+        qualText.includes("gnm") ||
+        qualText.includes("b.sc nursing") ||
+        qualText.includes("registered nurse");
+      if (!isLicensedNurse) {
+        isEligible = false;
+        conflictWarning =
+          "Clinical Scope Exclusion: Licensed GNM / B.Sc Nursing qualification required. General Saha companions cannot be assigned.";
+      }
+    }
+
     const categoryMatches = att.service_categories.some(
       (cat) =>
         cat.toLowerCase().includes(booking.service_category.toLowerCase()) ||
@@ -1052,7 +1103,8 @@ export async function findMatchingAttendants(bookingId: string): Promise<SahaMat
             existingBooking.end_date >= booking.start_date
           ) {
             score -= 20;
-            conflictWarning = `Active duty conflict: Currently assigned to ${existingBooking.booking_id} until ${existingBooking.end_date}`;
+            const conflictMsg = `Active duty conflict: Currently assigned to ${existingBooking.booking_id} until ${existingBooking.end_date}`;
+            conflictWarning = conflictWarning ? `${conflictWarning} · ${conflictMsg}` : conflictMsg;
             if (asn.assignment_status === "accepted") {
               isEligible = false;
             }
@@ -1094,5 +1146,88 @@ export function resetMockStoreForTesting() {
   memoryDb.timelineEvents.clear();
   memoryDb.documents.clear();
   memoryDb.activityLogs = [];
+  memoryDb.publishedBookingConfig = JSON.parse(JSON.stringify(DEFAULT_BOOKING_CONFIG));
+  memoryDb.draftBookingConfig = JSON.parse(JSON.stringify(DEFAULT_BOOKING_CONFIG));
+  memoryDb.pricingRules = JSON.parse(JSON.stringify(DEFAULT_PRICING_RULES));
+  memoryDb.pricingVersion = DEFAULT_PRICING_VERSION;
+  memoryDb.cityConfigs = JSON.parse(JSON.stringify(DEFAULT_CITY_CONFIGS));
   memoryDb.initialized = false;
+}
+
+/* ── Runtime Booking Configuration, Pricing & City Management ─────────── */
+
+export async function recordAuditLog(
+  actorId: string,
+  actorRole: "user" | "attendant" | "admin",
+  action: string,
+  targetId?: string,
+  details?: string
+) {
+  await memoryDb.initDefaults();
+  memoryDb.activityLogs.unshift({
+    log_id: `LOG-${Date.now().toString(36).toUpperCase()}`,
+    actor_id: actorId,
+    actor_role: actorRole,
+    action,
+    target_id: targetId,
+    details,
+    timestamp: new Date().toISOString(),
+  });
+}
+
+export async function getBookingSystemConfig() {
+  await memoryDb.initDefaults();
+  return {
+    config: memoryDb.publishedBookingConfig,
+    draftConfig: memoryDb.draftBookingConfig,
+    pricingRules: memoryDb.pricingRules,
+    pricingVersion: memoryDb.pricingVersion,
+    cityConfigs: memoryDb.cityConfigs,
+    auditLogs: memoryDb.activityLogs.slice(0, 50),
+  };
+}
+
+export async function saveBookingSystemConfigDraft(
+  draft: BookingConfigBundle,
+  actorId: string
+) {
+  await memoryDb.initDefaults();
+  memoryDb.draftBookingConfig = draft;
+  await recordAuditLog(actorId, "admin", "config_draft_saved", `v${draft.version}`);
+  return memoryDb.draftBookingConfig;
+}
+
+export async function publishBookingSystemConfig(actorId: string) {
+  await memoryDb.initDefaults();
+  const nextVersion = (memoryDb.publishedBookingConfig.version || 1) + 1;
+  const published: BookingConfigBundle = {
+    ...JSON.parse(JSON.stringify(memoryDb.draftBookingConfig)),
+    version: nextVersion,
+    publishedAt: new Date().toISOString(),
+  };
+  memoryDb.publishedBookingConfig = published;
+  memoryDb.draftBookingConfig = JSON.parse(JSON.stringify(published));
+  await recordAuditLog(actorId, "admin", "config_published", `v${nextVersion}`);
+  return published;
+}
+
+export async function updatePricingRules(
+  rules: PricingRuleConfig[],
+  actorId: string
+) {
+  await memoryDb.initDefaults();
+  memoryDb.pricingRules = rules;
+  memoryDb.pricingVersion += 1;
+  await recordAuditLog(actorId, "admin", "pricing_updated", `v${memoryDb.pricingVersion}`);
+  return { pricingRules: memoryDb.pricingRules, pricingVersion: memoryDb.pricingVersion };
+}
+
+export async function updateCityConfigs(
+  cities: CityAvailabilityConfig[],
+  actorId: string
+) {
+  await memoryDb.initDefaults();
+  memoryDb.cityConfigs = cities;
+  await recordAuditLog(actorId, "admin", "city_availability_updated", `${cities.length}_cities`);
+  return memoryDb.cityConfigs;
 }

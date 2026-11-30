@@ -49,10 +49,14 @@ export async function handleSahaAction(request: Request, action: string): Promis
     }
   }
 
-  // 2. Assignments: GET
+  // 2. Assignments: GET (mask sensitive medical documents not required for Saha shift)
   if (action === "assignments") {
     const list = await getAttendantAssignments(attendantId);
-    return jsonResponse({ assignments: list });
+    const sanitized = list.map(({ assignment, booking }) => {
+      const { documents: _docs, customer_profile: _cp, ...safeBooking } = booking;
+      return { assignment, booking: safeBooking };
+    });
+    return jsonResponse({ assignments: sanitized });
   }
 
   // 3. Accept Assignment: POST

@@ -14154,6 +14154,2012 @@ function validatePasswordStrength(password) {
   return { valid: true };
 }
 
+// src/data/universalBookingConfig.ts
+var AIRPORTS_BY_CITY = {
+  Bengaluru: ["Kempegowda International Airport (BLR)"],
+  Chennai: ["Chennai International Airport (MAA)"],
+  Hyderabad: ["Rajiv Gandhi International Airport (HYD)"],
+  Coimbatore: ["Coimbatore International Airport (CJB)"]
+};
+var STATIONS_BY_CITY = {
+  Bengaluru: [
+    "KSR Bengaluru City Junction (SBC)",
+    "Yesvantpur Junction (YPR)",
+    "SMVT Bengaluru (Baiyappanahalli)",
+    "Bengaluru Cantonment (BNC)",
+    "Krishnarajapuram (KJM)"
+  ],
+  Chennai: ["Chennai Central (MAS)", "Chennai Egmore (MS)", "Tambaram (TBM)", "Perambur (PER)"],
+  Hyderabad: ["Secunderabad Junction (SC)", "Hyderabad Deccan / Nampally (HYB)", "Kacheguda (KCG)", "Lingampalli (LPI)"],
+  Coimbatore: ["Coimbatore Junction (CBE)", "Coimbatore North (CBF)", "Podanur Junction (PTJ)"]
+};
+var PASSENGER_MOBILITY_OPTIONS = [
+  "Fully independent",
+  "Walking support needed",
+  "Wheelchair required",
+  "Stretcher / Post-surgery transfer",
+  "Not sure"
+];
+var DEFAULT_BOOKING_CONFIG = {
+  version: 1,
+  publishedAt: "2026-11-30T00:00:00.000Z",
+  domains: [
+    {
+      id: "care-and-services",
+      title: "Care & Services",
+      description: "Human-centred assistance for women, children, families and communities."
+    },
+    {
+      id: "technology",
+      title: "Technology for Assisted Living",
+      description: "Technology that makes independent living safer and care more connected."
+    }
+  ],
+  offerings: [
+    // ════════════ DOMAIN A: CARE & SERVICES (7 Offerings) ════════════
+    {
+      id: "elderly-care",
+      slug: "elderly-care",
+      domain: "care-and-services",
+      name: "Elderly Care",
+      shortDesc: "Compassionate companionship, daily living, mobility and routine supervision at home.",
+      status: "Operational",
+      active: true,
+      displayOrder: 1,
+      iconName: "Heart",
+      requiredProfessionalType: "saha_companion",
+      questions: [
+        {
+          id: "living_situation",
+          section: "Living & Mobility",
+          label: "Current living situation",
+          type: "single-select",
+          required: true,
+          options: [
+            "Living independently",
+            "Living with family",
+            "Parents living alone in another city",
+            "Living with a spouse",
+            "Currently recovering after hospitalisation",
+            "Other"
+          ]
+        },
+        {
+          id: "mobility_status",
+          section: "Living & Mobility",
+          label: "Mobility level",
+          type: "single-select",
+          required: true,
+          options: [
+            "Fully independent",
+            "Needs occasional assistance",
+            "Walking support",
+            "Walking stick",
+            "Walker",
+            "Wheelchair",
+            "Bedridden",
+            "Requires two-person transfer assistance",
+            "Not sure"
+          ]
+        },
+        {
+          id: "wheelchair_transfer_details",
+          section: "Living & Mobility",
+          label: "Wheelchair & transfer assistance details",
+          type: "text",
+          required: false,
+          placeholder: "e.g. Needs ramp access, assistance from bed to wheelchair",
+          showWhen: [{ field: "mobility_status", operator: "in", value: ["Wheelchair", "Requires two-person transfer assistance"] }],
+          requiredWhen: [{ field: "mobility_status", operator: "in", value: ["Wheelchair", "Requires two-person transfer assistance"] }]
+        },
+        {
+          id: "bedridden_repositioning",
+          section: "Living & Mobility",
+          label: "Repositioning, sponge bath & dependency needs",
+          type: "textarea",
+          required: false,
+          placeholder: "Describe turning schedule, air-mattress use, or two-person lifting needs",
+          showWhen: [{ field: "mobility_status", operator: "equals", value: "Bedridden" }],
+          requiredWhen: [{ field: "mobility_status", operator: "equals", value: "Bedridden" }]
+        },
+        {
+          id: "assistance_required",
+          section: "Daily Assistance",
+          label: "Assistance required (select all that apply)",
+          type: "multi-select",
+          required: true,
+          options: [
+            "Companionship",
+            "Bathing and hygiene",
+            "Dressing",
+            "Toileting assistance",
+            "Feeding and meal assistance",
+            "Mobility assistance",
+            "Medication reminders",
+            "Daily routine supervision",
+            "Night supervision",
+            "Hospital visit accompaniment",
+            "Exercise or physiotherapy coordination",
+            "Family respite",
+            "I am not sure \u2014 please help me choose"
+          ]
+        },
+        {
+          id: "medical_conditions",
+          section: "Care Profile",
+          label: "Health & care profile (optional \u2014 helps match trained Sahas, never used for diagnosis)",
+          type: "multi-select",
+          required: false,
+          options: [
+            "Diabetes",
+            "Hypertension",
+            "Heart conditions",
+            "Arthritis",
+            "Dementia",
+            "Alzheimer's",
+            "Parkinson's",
+            "Stroke",
+            "Paralysis",
+            "Respiratory conditions",
+            "Cancer",
+            "Recent surgery",
+            "None",
+            "Not sure"
+          ]
+        },
+        {
+          id: "dementia_safety_notes",
+          section: "Care Profile",
+          label: "Memory, wandering & communication guidance",
+          type: "textarea",
+          required: false,
+          placeholder: "e.g. Sundowning patterns, door-safety needs, calm communication cues",
+          showWhen: [{ field: "medical_conditions", operator: "includes", value: ["Dementia", "Alzheimer's"] }]
+        },
+        {
+          id: "shift_configuration",
+          section: "Service Configuration",
+          label: "Shift & arrangement",
+          type: "single-select",
+          required: true,
+          options: [
+            "Day shift (8 hrs)",
+            "12-hour shift (Day)",
+            "12-hour shift (Night)",
+            "24-hour assistance (Live-in)",
+            "Full-time arrangement",
+            "Temporary assistance",
+            "Custom duration"
+          ]
+        },
+        {
+          id: "saha_experience_pref",
+          section: "Service Configuration",
+          label: "Preferred Saha experience",
+          type: "select",
+          required: false,
+          options: ["Any verified Saha", "Senior geriatric care specialist (3+ yrs)", "Dementia / post-stroke experienced"]
+        }
+      ]
+    },
+    {
+      id: "hospital-attendants",
+      slug: "hospital-attendants",
+      domain: "care-and-services",
+      name: "Hospital Assistance",
+      shortDesc: "Non-clinical 24/7 bedside vigil, ward support and discharge accompaniment.",
+      status: "Operational",
+      active: true,
+      displayOrder: 2,
+      iconName: "Building2",
+      requiredProfessionalType: "saha_companion",
+      questions: [
+        {
+          id: "hospital_support_type",
+          section: "Hospital Scope",
+          label: "Type of hospital support needed",
+          type: "single-select",
+          required: true,
+          helpText: "General Saha attendants provide non-clinical bedside support only. Clinical procedures require a registered nurse.",
+          options: [
+            "Non-clinical hospital bedside assistance",
+            "Discharge accompaniment",
+            "Post-hospital recovery assistance",
+            "Nursing / clinical procedures needed (will route to Nursing)"
+          ]
+        },
+        {
+          id: "hospital_name",
+          section: "Hospital Details",
+          label: "Hospital name",
+          type: "text",
+          required: true,
+          placeholder: "e.g. Apollo Hospital / Manipal Hospital"
+        },
+        {
+          id: "hospital_branch_ward",
+          section: "Hospital Details",
+          label: "Hospital location, branch & ward",
+          type: "text",
+          required: true,
+          placeholder: "e.g. Greams Road, Ortho Ward 3"
+        },
+        {
+          id: "room_bed_details",
+          section: "Hospital Details",
+          label: "Room or bed number (if available)",
+          type: "text",
+          required: false,
+          placeholder: "e.g. Room 304 / Bed B"
+        },
+        {
+          id: "admission_date",
+          section: "Timeline",
+          label: "Admission date",
+          type: "date",
+          required: true
+        },
+        {
+          id: "expected_discharge_date",
+          section: "Timeline",
+          label: "Expected discharge date (optional)",
+          type: "date",
+          required: false
+        },
+        {
+          id: "patient_condition",
+          section: "Patient Needs",
+          label: "Current patient condition & bedside needs",
+          type: "textarea",
+          required: true,
+          placeholder: "Describe mobility, feeding support, repositioning, or post-op comfort needs"
+        },
+        {
+          id: "hospital_shift_type",
+          section: "Shift",
+          label: "Bedside shift needed",
+          type: "single-select",
+          required: true,
+          options: ["Day shift (12 hrs)", "Night shift (12 hrs)", "Continuous 24-hour coverage"]
+        }
+      ]
+    },
+    {
+      id: "nursing-services",
+      slug: "nursing-services",
+      domain: "care-and-services",
+      name: "Nursing Services",
+      shortDesc: "Registered GNM & B.Sc Nursing professionals for doctor-prescribed clinical care.",
+      status: "Coordinator Review Required",
+      active: true,
+      displayOrder: 3,
+      iconName: "Stethoscope",
+      requiresClinicalReview: true,
+      requiredProfessionalType: "registered_nurse",
+      questions: [
+        {
+          id: "nursing_setting",
+          section: "Clinical Setting",
+          label: "Care setting",
+          type: "single-select",
+          required: true,
+          options: ["Home", "Hospital"]
+        },
+        {
+          id: "nursing_procedures",
+          section: "Clinical Procedures",
+          label: "Procedures / treatments requested",
+          type: "multi-select",
+          required: true,
+          helpText: "Clinical procedures are strictly performed by licensed nurses\u2014never by general attendants.",
+          options: [
+            "Wound dressing",
+            "Injection administration",
+            "Catheter care",
+            "Post-operative nursing",
+            "Clinical monitoring",
+            "Doctor-prescribed procedures",
+            "Other clinical services"
+          ]
+        },
+        {
+          id: "is_prescribed",
+          section: "Prescription & Verification",
+          label: "Is this procedure prescribed by a doctor?",
+          type: "yes-no",
+          required: true,
+          helpText: "A valid doctor prescription is mandatory before clinical nursing dispatch.",
+          options: ["Yes \u2014 prescription available", "No / will obtain before visit"]
+        },
+        {
+          id: "prescription_document",
+          section: "Prescription & Verification",
+          label: "Upload doctor's prescription or discharge summary (PDF/JPG/PNG, max 5MB)",
+          type: "document-upload",
+          required: false,
+          showWhen: [{ field: "is_prescribed", operator: "equals", value: "Yes \u2014 prescription available" }]
+        },
+        {
+          id: "required_qualification",
+          section: "Qualification & Schedule",
+          label: "Required nursing qualification",
+          type: "single-select",
+          required: true,
+          options: [
+            "Registered GNM nurse",
+            "Registered B.Sc Nursing professional",
+            "Coordinator review required"
+          ]
+        },
+        {
+          id: "visit_frequency",
+          section: "Qualification & Schedule",
+          label: "Required frequency",
+          type: "select",
+          required: true,
+          options: ["Single visit", "Once daily", "Twice daily", "12-hour nursing shift", "24-hour nursing shift"]
+        },
+        {
+          id: "clinical_instructions",
+          section: "Clinical Notes",
+          label: "Clinical instructions & treating doctor details",
+          type: "textarea",
+          required: true,
+          placeholder: "Mention doctor/hospital name, wound location, medication dosage schedule, or allergies"
+        }
+      ]
+    },
+    {
+      id: "post-natal-care",
+      slug: "post-natal-care",
+      domain: "care-and-services",
+      name: "Postnatal & Newborn Care",
+      shortDesc: "Compassionate maternal recovery, newborn handling, hygiene and night-time rest support.",
+      status: "Operational",
+      active: true,
+      displayOrder: 4,
+      iconName: "Baby",
+      requiredProfessionalType: "saha_companion",
+      questions: [
+        {
+          id: "care_focus",
+          section: "Mother & Baby",
+          label: "Who needs support?",
+          type: "single-select",
+          required: true,
+          options: ["Both mother and baby", "Mother recovery", "Newborn care"]
+        },
+        {
+          id: "mother_age",
+          section: "Mother & Baby",
+          label: "Mother's age",
+          type: "number",
+          required: false,
+          placeholder: "e.g. 29"
+        },
+        {
+          id: "baby_age",
+          section: "Mother & Baby",
+          label: "Baby's age (weeks / months) or expected status",
+          type: "text",
+          required: false,
+          placeholder: "e.g. 2 weeks old",
+          showWhen: [{ field: "care_focus", operator: "in", value: ["Both mother and baby", "Newborn care"] }],
+          requiredWhen: [{ field: "care_focus", operator: "in", value: ["Both mother and baby", "Newborn care"] }]
+        },
+        {
+          id: "delivery_type",
+          section: "Delivery Context",
+          label: "Delivery type",
+          type: "single-select",
+          required: true,
+          options: ["Normal delivery", "C-section", "Expected (not yet delivered)", "Prefer not to specify"]
+        },
+        {
+          id: "delivery_date",
+          section: "Delivery Context",
+          label: "Actual or expected delivery date",
+          type: "date",
+          required: true
+        },
+        {
+          id: "postnatal_requirements",
+          section: "Support Scope",
+          label: "Support required",
+          type: "multi-select",
+          required: true,
+          options: [
+            "Mother's recovery & rest support",
+            "Feeding assistance",
+            "Baby handling",
+            "Bathing and hygiene assistance",
+            "Night-time newborn support",
+            "Postpartum family support"
+          ]
+        },
+        {
+          id: "hours_required",
+          section: "Schedule",
+          label: "Shift duration",
+          type: "single-select",
+          required: true,
+          options: ["8 hours (Day)", "12 hours (Day)", "12 hours (Night)", "24-hour live-in"]
+        }
+      ]
+    },
+    {
+      id: "travel-assistance",
+      slug: "travel-assistance",
+      domain: "care-and-services",
+      name: "Travel & Mobility Assistance",
+      shortDesc: "Intelligent train, flight, bus & local journey accompaniment with luggage and mobility help.",
+      status: "Operational",
+      active: true,
+      displayOrder: 5,
+      iconName: "Plane",
+      requiredProfessionalType: "travel_companion",
+      questions: [
+        {
+          id: "journey_type",
+          section: "1. Type of Journey",
+          label: "Type of journey",
+          type: "single-select",
+          required: true,
+          options: [
+            "Short-distance travel",
+            "Long-distance travel",
+            "Intercity travel",
+            "Local appointment or errand",
+            "Airport or railway transfer",
+            "Travel companion requirement"
+          ]
+        },
+        {
+          id: "assistance_type",
+          section: "2. Type of Assistance",
+          label: "Assistance required (select all that apply)",
+          type: "multi-select",
+          required: true,
+          options: [
+            "Pickup",
+            "Drop",
+            "Pickup and drop",
+            "Accompaniment throughout journey",
+            "Terminal or platform assistance",
+            "Help with boarding and deboarding",
+            "Mobility support",
+            "Luggage assistance"
+          ]
+        },
+        {
+          id: "transport_location",
+          section: "3. Transport Location & Mode",
+          label: "Primary transport location",
+          type: "single-select",
+          required: true,
+          options: ["Railway station", "Airport", "Bus stand", "Hospital", "Home", "Other location"]
+        },
+        {
+          id: "transport_mode",
+          section: "3. Transport Location & Mode",
+          label: "Transport mode",
+          type: "single-select",
+          required: true,
+          options: ["Train", "Flight", "Bus", "Car or taxi", "Other"]
+        },
+        // Conditional TRAIN questions
+        {
+          id: "train_number",
+          section: "Train Journey Details",
+          label: "Train number",
+          type: "text",
+          placeholder: "e.g. 12657",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        {
+          id: "train_name",
+          section: "Train Journey Details",
+          label: "Train name",
+          type: "text",
+          placeholder: "e.g. Chennai Mail",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        {
+          id: "train_pnr",
+          section: "Train Journey Details",
+          label: "PNR (optional)",
+          type: "text",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        {
+          id: "boarding_station",
+          section: "Train Journey Details",
+          label: "Boarding / Arrival station",
+          type: "select",
+          optionsByCity: STATIONS_BY_CITY,
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        {
+          id: "destination_station",
+          section: "Train Journey Details",
+          label: "Destination station (if intercity)",
+          type: "text",
+          placeholder: "e.g. KSR Bengaluru",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        {
+          id: "coach_berth",
+          section: "Train Journey Details",
+          label: "Coach & seat/berth number",
+          type: "text",
+          placeholder: "e.g. B2 / 34",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        {
+          id: "platform_number",
+          section: "Train Journey Details",
+          label: "Platform number (if known)",
+          type: "text",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        {
+          id: "station_accompaniment_mode",
+          section: "Train Journey Details",
+          label: "Companion scope",
+          type: "single-select",
+          options: ["Meet at station & accompany home/drop", "Travel along with the passenger"],
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Train" }]
+        },
+        // Conditional FLIGHT questions
+        {
+          id: "airline",
+          section: "Flight Journey Details",
+          label: "Airline",
+          type: "text",
+          placeholder: "e.g. IndiGo / Air India",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }]
+        },
+        {
+          id: "flight_number",
+          section: "Flight Journey Details",
+          label: "Flight number",
+          type: "text",
+          placeholder: "e.g. 6E 245",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }]
+        },
+        {
+          id: "flight_direction",
+          section: "Flight Journey Details",
+          label: "Arrival or departure",
+          type: "single-select",
+          options: ["Arrival (Airport Pickup)", "Departure (Airport Drop)"],
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }]
+        },
+        {
+          id: "airport_name",
+          section: "Flight Journey Details",
+          label: "Airport",
+          type: "select",
+          optionsByCity: AIRPORTS_BY_CITY,
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }]
+        },
+        {
+          id: "airport_terminal",
+          section: "Flight Journey Details",
+          label: "Terminal",
+          type: "text",
+          placeholder: "e.g. T1 / T2",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }]
+        },
+        // Conditional BUS questions
+        {
+          id: "bus_operator",
+          section: "Bus Journey Details",
+          label: "Bus operator & service number",
+          type: "text",
+          placeholder: "e.g. KSRTC Airavat / SRS Travels",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }]
+        },
+        {
+          id: "bus_boarding_point",
+          section: "Bus Journey Details",
+          label: "Bus stand / boarding point",
+          type: "text",
+          placeholder: "e.g. Kempegowda Bus Station (Majestic)",
+          showWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }],
+          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }]
+        },
+        // Conditional CAR/TAXI & Long-distance questions
+        {
+          id: "pickup_address",
+          section: "Pickup, Drop & Meeting Point",
+          label: "Exact pickup address / meeting point",
+          type: "text",
+          required: true,
+          placeholder: "e.g. Platform 1 Exit / Arrivals Gate 2 / Home address"
+        },
+        {
+          id: "destination_address",
+          section: "Pickup, Drop & Meeting Point",
+          label: "Exact destination address",
+          type: "text",
+          required: true,
+          placeholder: "Full drop address & landmark"
+        },
+        {
+          id: "long_distance_duration",
+          section: "Long-Distance Details",
+          label: "Estimated journey duration",
+          type: "text",
+          placeholder: "e.g. 6 hours / Overnight",
+          showWhen: [{ field: "journey_type", operator: "in", value: ["Long-distance travel", "Intercity travel"] }],
+          requiredWhen: [{ field: "journey_type", operator: "in", value: ["Long-distance travel", "Intercity travel"] }]
+        },
+        // Passenger & Handover
+        {
+          id: "passenger_mobility",
+          section: "Passenger & Handover",
+          label: "Passenger mobility status",
+          type: "single-select",
+          required: true,
+          options: PASSENGER_MOBILITY_OPTIONS
+        },
+        {
+          id: "luggage_count",
+          section: "Passenger & Handover",
+          label: "Luggage quantity",
+          type: "select",
+          required: true,
+          options: ["No luggage", "1\u20132 bags / suitcases", "3\u20134 bags / suitcases", "5+ bags"]
+        },
+        {
+          id: "receiving_person",
+          section: "Passenger & Handover",
+          label: "Receiving person's name & phone (for handover confirmation)",
+          type: "text",
+          required: true,
+          placeholder: "e.g. Kavitha (Daughter) \u2014 +91 98XXX XXXXX"
+        }
+      ]
+    },
+    {
+      id: "pickup",
+      slug: "pickup",
+      domain: "care-and-services",
+      name: "Pickup & Drop Assistance",
+      shortDesc: "Door-to-door accompanied pickup, drop-off, multi-stop errands and verified handover.",
+      status: "Operational",
+      active: true,
+      displayOrder: 6,
+      iconName: "MapPin",
+      requiredProfessionalType: "travel_companion",
+      questions: [
+        {
+          id: "trip_type",
+          section: "Trip Structure",
+          label: "One-way or round trip?",
+          type: "single-select",
+          required: true,
+          options: ["One-way pickup", "One-way drop", "Round trip (Pickup & Return)"]
+        },
+        {
+          id: "hub_type",
+          section: "Trip Structure",
+          label: "Location category",
+          type: "single-select",
+          required: true,
+          options: ["Home", "Hospital / Clinic", "Railway station", "Airport", "Bus stand", "Other"]
+        },
+        {
+          id: "pickup_address",
+          section: "Addresses",
+          label: "Pickup address",
+          type: "text",
+          required: true,
+          placeholder: "Full pickup address & landmark"
+        },
+        {
+          id: "drop_address",
+          section: "Addresses",
+          label: "Drop address",
+          type: "text",
+          required: true,
+          placeholder: "Full drop address & landmark"
+        },
+        {
+          id: "extra_stops",
+          section: "Addresses",
+          label: "Additional stops (optional)",
+          type: "text",
+          required: false,
+          placeholder: "e.g. Pharmacy stop on the way"
+        },
+        {
+          id: "passenger_mobility",
+          section: "Assistance",
+          label: "Mobility & wheelchair requirement",
+          type: "single-select",
+          required: true,
+          options: PASSENGER_MOBILITY_OPTIONS
+        },
+        {
+          id: "luggage_count",
+          section: "Assistance",
+          label: "Luggage assistance",
+          type: "select",
+          required: true,
+          options: ["No luggage", "1\u20132 bags", "3\u20134 bags", "5+ bags"]
+        },
+        {
+          id: "receiving_person",
+          section: "Handover",
+          label: "Handover contact name & mobile",
+          type: "text",
+          required: true,
+          placeholder: "Name and mobile of receiving family member"
+        }
+      ]
+    },
+    {
+      id: "railway-assistance",
+      slug: "railway-assistance",
+      domain: "care-and-services",
+      name: "Railway & Airport Assistance",
+      shortDesc: "Platform meet-and-greet, terminal navigation, wheelchair coordination & safe transfers.",
+      status: "Operational",
+      active: true,
+      displayOrder: 7,
+      iconName: "Train",
+      requiredProfessionalType: "travel_companion",
+      questions: [
+        {
+          id: "hub_category",
+          section: "Transit Hub",
+          label: "Railway station or airport?",
+          type: "single-select",
+          required: true,
+          options: ["Railway station", "Airport"]
+        },
+        {
+          id: "hub_direction",
+          section: "Transit Hub",
+          label: "Arrival pickup or departure drop?",
+          type: "single-select",
+          required: true,
+          options: ["Arrival \u2014 Pickup & accompany home", "Departure \u2014 Drop & boarding assistance"]
+        },
+        {
+          id: "station_select",
+          section: "Railway Details",
+          label: "Railway station",
+          type: "select",
+          optionsByCity: STATIONS_BY_CITY,
+          showWhen: [{ field: "hub_category", operator: "equals", value: "Railway station" }],
+          requiredWhen: [{ field: "hub_category", operator: "equals", value: "Railway station" }]
+        },
+        {
+          id: "train_number",
+          section: "Railway Details",
+          label: "Train number & name",
+          type: "text",
+          placeholder: "e.g. 12657 Chennai Mail",
+          showWhen: [{ field: "hub_category", operator: "equals", value: "Railway station" }],
+          requiredWhen: [{ field: "hub_category", operator: "equals", value: "Railway station" }]
+        },
+        {
+          id: "coach_berth",
+          section: "Railway Details",
+          label: "Coach, berth & platform (if known)",
+          type: "text",
+          placeholder: "e.g. B2 / 34, Platform 1",
+          showWhen: [{ field: "hub_category", operator: "equals", value: "Railway station" }]
+        },
+        {
+          id: "airport_select",
+          section: "Airport Details",
+          label: "Airport",
+          type: "select",
+          optionsByCity: AIRPORTS_BY_CITY,
+          showWhen: [{ field: "hub_category", operator: "equals", value: "Airport" }],
+          requiredWhen: [{ field: "hub_category", operator: "equals", value: "Airport" }]
+        },
+        {
+          id: "flight_number",
+          section: "Airport Details",
+          label: "Airline & flight number",
+          type: "text",
+          placeholder: "e.g. IndiGo 6E 245",
+          showWhen: [{ field: "hub_category", operator: "equals", value: "Airport" }],
+          requiredWhen: [{ field: "hub_category", operator: "equals", value: "Airport" }]
+        },
+        {
+          id: "airport_terminal",
+          section: "Airport Details",
+          label: "Terminal",
+          type: "text",
+          placeholder: "e.g. Terminal 2",
+          showWhen: [{ field: "hub_category", operator: "equals", value: "Airport" }]
+        },
+        {
+          id: "passenger_mobility",
+          section: "Passenger & Handover",
+          label: "Passenger mobility & wheelchair requirement",
+          type: "single-select",
+          required: true,
+          options: PASSENGER_MOBILITY_OPTIONS
+        },
+        {
+          id: "luggage_count",
+          section: "Passenger & Handover",
+          label: "Luggage",
+          type: "select",
+          required: true,
+          options: ["No luggage", "1\u20132 bags / suitcases", "3\u20134 bags / suitcases", "5+ bags"]
+        },
+        {
+          id: "receiving_person",
+          section: "Passenger & Handover",
+          label: "Family handover contact",
+          type: "text",
+          required: true,
+          placeholder: "Receiving person name & phone"
+        }
+      ]
+    },
+    // ════════════ DOMAIN B: TECHNOLOGY FOR ASSISTED LIVING (6 Offerings) ════════════
+    {
+      id: "tech-digital-platforms",
+      slug: "tech-digital-platforms",
+      domain: "technology",
+      name: "Digital Platforms",
+      shortDesc: "Family portal, caregiver scheduling, geo-verified attendance & care timelines.",
+      status: "Operational",
+      active: true,
+      displayOrder: 8,
+      iconName: "Layers",
+      requiredProfessionalType: "tech_coordinator",
+      requestModes: ["Operational service", "Institutional deployment", "Consultation"],
+      questions: [
+        {
+          id: "request_mode",
+          section: "Request Type",
+          label: "What would you like to request?",
+          type: "single-select",
+          required: true,
+          options: ["Family portal onboarding", "Institutional / Senior-living deployment", "Platform consultation"]
+        },
+        {
+          id: "org_type",
+          section: "Scope",
+          label: "Individual family or institution?",
+          type: "single-select",
+          required: true,
+          options: ["Individual / Family", "Senior-living residence / Hospital / NGO"]
+        },
+        {
+          id: "user_count",
+          section: "Scope",
+          label: "Estimated users / caregivers",
+          type: "text",
+          required: false,
+          placeholder: "e.g. 20 residents, 12 caregivers",
+          showWhen: [{ field: "org_type", operator: "equals", value: "Senior-living residence / Hospital / NGO" }]
+        },
+        {
+          id: "platform_modules",
+          section: "Modules",
+          label: "Required platform capabilities",
+          type: "multi-select",
+          required: true,
+          options: [
+            "Family portal",
+            "Caregiver scheduling",
+            "Attendance management",
+            "Vitals and care logs",
+            "Family notifications",
+            "Reporting & analytics"
+          ]
+        },
+        {
+          id: "timeline",
+          section: "Timeline",
+          label: "Expected deployment timeline",
+          type: "select",
+          required: true,
+          options: ["Immediate", "Within 1 month", "1\u20133 months", "Exploratory"]
+        }
+      ]
+    },
+    {
+      id: "tech-rpm",
+      slug: "tech-rpm",
+      domain: "technology",
+      name: "Remote Patient Monitoring (RPM)",
+      shortDesc: "Home BP, glucose, SpO2 & ECG monitoring via partner devices paired with nurse review.",
+      status: "Available Through Partners",
+      active: true,
+      displayOrder: 9,
+      iconName: "Activity",
+      requiredProfessionalType: "tech_coordinator",
+      requestModes: ["Consultation", "Partner device setup", "Quotation"],
+      questions: [
+        {
+          id: "rpm_parameters",
+          section: "Monitoring Parameters",
+          label: "Parameters to monitor",
+          type: "multi-select",
+          required: true,
+          helpText: "Telemetry depends on compatible partner hardware and home internet connectivity.",
+          options: ["Blood pressure", "Blood glucose", "Heart rate", "ECG", "SpO2", "Not sure"]
+        },
+        {
+          id: "monitoring_frequency",
+          section: "Monitoring Parameters",
+          label: "Expected monitoring frequency",
+          type: "single-select",
+          required: true,
+          options: ["Once daily", "Twice daily", "Weekly nurse-assisted check", "Post-discharge short term"]
+        },
+        {
+          id: "existing_devices",
+          section: "Devices & Connectivity",
+          label: "Existing monitoring devices (if any)",
+          type: "text",
+          required: false,
+          placeholder: "e.g. Omron Bluetooth BP monitor"
+        },
+        {
+          id: "connectivity",
+          section: "Devices & Connectivity",
+          label: "Home Wi-Fi / smartphone availability",
+          type: "single-select",
+          required: true,
+          options: ["Home Wi-Fi + Smartphone", "Mobile data only", "Need setup assistance"]
+        },
+        {
+          id: "alert_recipients",
+          section: "Escalation",
+          label: "Who should receive updates / alerts?",
+          type: "text",
+          required: true,
+          placeholder: "e.g. Daughter in Bengaluru + treating physician"
+        }
+      ]
+    },
+    {
+      id: "tech-wearables",
+      slug: "tech-wearables",
+      domain: "technology",
+      name: "Wearable Health Technology",
+      shortDesc: "Senior-friendly SOS watches, pendants & activity tracking through partners.",
+      status: "Available Through Partners",
+      active: true,
+      displayOrder: 10,
+      iconName: "ShieldCheck",
+      requiredProfessionalType: "tech_coordinator",
+      questions: [
+        {
+          id: "wearable_preference",
+          section: "Device Preference",
+          label: "Preferred wearable format",
+          type: "single-select",
+          required: true,
+          options: ["SOS Smartwatch", "SOS Neck Pendant", "Lightweight Health Band", "Not sure \u2014 advise me"]
+        },
+        {
+          id: "wearable_features",
+          section: "Requirements",
+          label: "Key features needed",
+          type: "multi-select",
+          required: true,
+          options: ["One-touch SOS emergency button", "Heart-rate / step tracking", "GPS location / geo-fencing", "Family notifications"]
+        },
+        {
+          id: "device_count",
+          section: "Deployment",
+          label: "Number of devices needed",
+          type: "number",
+          required: true,
+          placeholder: "1"
+        },
+        {
+          id: "smartphone_compat",
+          section: "Deployment",
+          label: "Does the senior use a smartphone?",
+          type: "single-select",
+          required: true,
+          options: ["Yes (Android/iOS)", "No \u2014 standalone SIM wearable preferred", "Family member manages app"]
+        }
+      ]
+    },
+    {
+      id: "tech-smart-sensors",
+      slug: "tech-smart-sensors",
+      domain: "technology",
+      name: "Smart-Home Ambient Sensors",
+      shortDesc: "Non-camera motion, door & kitchen safety sensors (currently under pilot evaluation).",
+      status: "Under Evaluation",
+      active: true,
+      displayOrder: 11,
+      iconName: "Home",
+      requiredProfessionalType: "tech_coordinator",
+      questions: [
+        {
+          id: "sensor_request_type",
+          section: "Pilot & Evaluation",
+          label: "Request type",
+          type: "single-select",
+          required: true,
+          helpText: "Smart-Home Ambient Sensors are under pilot evaluation and not yet a standard live product.",
+          options: ["Join pilot evaluation", "Consultation / feasibility check", "Institutional evaluation"]
+        },
+        {
+          id: "property_type",
+          section: "Property Details",
+          label: "Property type & rooms",
+          type: "text",
+          required: true,
+          placeholder: "e.g. 2BHK Apartment, 1 elderly resident"
+        },
+        {
+          id: "sensor_areas",
+          section: "Sensor Areas",
+          label: "Areas / sensors of interest",
+          type: "multi-select",
+          required: true,
+          options: ["Door sensors (entry/exit)", "Motion sensors (hallway/bathroom)", "Kitchen / stove safety sensors", "Privacy-first non-camera setup"]
+        },
+        {
+          id: "connectivity",
+          section: "Connectivity",
+          label: "Home Wi-Fi available?",
+          type: "single-select",
+          required: true,
+          options: ["Yes \u2014 broadband Wi-Fi", "No", "Not sure"]
+        }
+      ]
+    },
+    {
+      id: "tech-fall-detection",
+      slug: "tech-fall-detection",
+      domain: "technology",
+      name: "Fall Detection & Prevention",
+      shortDesc: "Wearable impact alerts, bedside mats & ambient fall-risk safety consultation.",
+      status: "Under Evaluation",
+      active: true,
+      displayOrder: 12,
+      iconName: "AlertCircle",
+      requiredProfessionalType: "tech_coordinator",
+      questions: [
+        {
+          id: "fall_user_mobility",
+          section: "Mobility & Risk",
+          label: "Intended user's mobility profile",
+          type: "single-select",
+          required: true,
+          options: ["History of falls / dizziness", "Uses walker or stick", "Night-time bathroom transfer risk", "Preventive safety check"]
+        },
+        {
+          id: "fall_preference",
+          section: "Detection Preference",
+          label: "Preferred safety approach",
+          type: "single-select",
+          required: true,
+          options: ["Wearable SOS / impact alert (partner)", "Ambient / bedside sensor pilot (under evaluation)", "Combine with Saha night caregiver"]
+        },
+        {
+          id: "fall_areas",
+          section: "Coverage",
+          label: "Areas requiring coverage",
+          type: "multi-select",
+          required: true,
+          options: ["Bathroom", "Bedroom / Bedside", "Hallway / Stairs", "Outdoor walks"]
+        }
+      ]
+    },
+    {
+      id: "tech-ai-analytics",
+      slug: "tech-ai-analytics",
+      domain: "technology",
+      name: "AI & Predictive Health Analytics",
+      shortDesc: "Exploratory trend analytics roadmap (under evaluation; no live clinical diagnosis).",
+      status: "Under Evaluation",
+      active: true,
+      displayOrder: 13,
+      iconName: "Sparkles",
+      requiredProfessionalType: "tech_coordinator",
+      questions: [
+        {
+          id: "ai_audience",
+          section: "Scope",
+          label: "Individual family or institution?",
+          type: "single-select",
+          required: true,
+          helpText: "AI analytics is under evaluation and never replaces physician clinical judgement.",
+          options: ["Individual / Family curiosity", "Hospital / Senior-living / Research partner"]
+        },
+        {
+          id: "ai_use_case",
+          section: "Requirements",
+          label: "Primary use case of interest",
+          type: "text",
+          required: true,
+          placeholder: "e.g. Post-discharge vitals trend review for geriatric care wing"
+        },
+        {
+          id: "existing_data_sources",
+          section: "Infrastructure",
+          label: "Existing monitoring devices or data sources",
+          type: "text",
+          required: false,
+          placeholder: "e.g. Existing EMR, Bluetooth vitals devices, or none"
+        }
+      ]
+    }
+  ]
+};
+
+// src/data/canonicalPricing.ts
+var CANONICAL_SERVICE_PRICING = {
+  "elderly-care": {
+    serviceSlug: "elderly-care",
+    serviceName: "Elderly Care at Home",
+    category: "home",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift8Hr: 1099,
+      shift12Hr: 1299,
+      shift24HrLiveIn: 1799
+    },
+    startingPrice: 1299,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "1 Day (Flexible trial) or 7/14/30-Day Care Packages",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "8-hr morning/day shift, 12-hr day/night shift, or 24-hr live-in residential presence.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B91,200 \u2013 \u20B91,700 / day",
+        Chennai: "\u20B91,100 \u2013 \u20B91,500 / day",
+        Hyderabad: "\u20B91,200 \u2013 \u20B91,600 / day",
+        Coimbatore: "\u20B91,000 \u2013 \u20B91,400 / day"
+      },
+      marketReferenceNote: "Competitive with verified agency averages; LifeSakhi includes priority cluster backup protocol and zero broker commissions."
+    }
+  },
+  "hospital-attendants": {
+    serviceSlug: "hospital-attendants",
+    serviceName: "Hospital Bedside Assistance",
+    category: "healthcare",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift12Hr: 1499,
+      shift24HrLiveIn: 2099
+    },
+    startingPrice: 1499,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "1 Day / Single 12-hr night shift",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "12-hr day vigil, 12-hr night vigil, or 24-hr continuous two-shift bedside assignment.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B91,400 \u2013 \u20B91,900 / 12h shift",
+        Chennai: "\u20B91,300 \u2013 \u20B91,800 / 12h shift",
+        Hyderabad: "\u20B91,400 \u2013 \u20B91,850 / 12h shift",
+        Coimbatore: "\u20B91,200 \u2013 \u20B91,600 / 12h shift"
+      },
+      marketReferenceNote: "Inpatient bedside care prices match tier-1 tertiary hospital attendant desks without unannounced floor commissions."
+    }
+  },
+  "nursing-services": {
+    serviceSlug: "nursing-services",
+    serviceName: "Certified Clinical Home Nursing",
+    category: "healthcare",
+    pricingType: "Confirmed",
+    baseUnit: "procedure",
+    pricingTiers: {
+      perVisit: 899,
+      shift8Hr: 1699,
+      shift12Hr: 1999,
+      shift24HrLiveIn: 3199
+    },
+    startingPrice: 1999,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Per Procedure Visit or 3-Day Clinical Course",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "Procedure-based clinical visits (e.g., sterile dressing/catheter) or 8-12h clinical shift monitoring.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B91,800 \u2013 \u20B92,500 / 12h RN shift",
+        Chennai: "\u20B91,600 \u2013 \u20B92,200 / 12h RN shift",
+        Hyderabad: "\u20B91,700 \u2013 \u20B92,400 / 12h RN shift",
+        Coimbatore: "\u20B91,500 \u2013 \u20B92,000 / 12h RN shift"
+      },
+      marketReferenceNote: "Requires registered GNM / B.Sc credentials; pricing strictly distinguishes medical nursing from general attendants."
+    }
+  },
+  "post-natal-care": {
+    serviceSlug: "post-natal-care",
+    serviceName: "Post-Natal Maternal & Newborn Support",
+    category: "home",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift12Hr: 1999,
+      shift24HrLiveIn: 2799
+    },
+    startingPrice: 1999,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "7 Days (Trial) or Standard 28/42-Day Confinement Package",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "12-hr night maternal rest shift or 24-hr live-in traditional japa accompaniment.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B950,000 \u2013 \u20B980,000 / month (Live-in)",
+        Chennai: "\u20B945,000 \u2013 \u20B975,000 / month (Live-in)",
+        Hyderabad: "\u20B948,000 \u2013 \u20B978,000 / month (Live-in)",
+        Coimbatore: "\u20B940,000 \u2013 \u20B965,000 / month (Live-in)"
+      },
+      marketReferenceNote: "Daily rate transparently avoids lump-sum unrefundable agency upfront fees common with unorganized domestic helpers."
+    }
+  },
+  "travel-assistance": {
+    serviceSlug: "travel-assistance",
+    serviceName: "Travel & Mobility Assistance",
+    category: "travel",
+    pricingType: "Confirmed",
+    baseUnit: "trip",
+    pricingTiers: {
+      perTrip: 999,
+      shift8Hr: 1499
+    },
+    startingPrice: 999,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Single journey / Half-day transit",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "Up to 4 hours per transit trip or 8 hours for full-day clinic/outstation accompaniment.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B9800 \u2013 \u20B91,500 / transit",
+        Chennai: "\u20B9750 \u2013 \u20B91,300 / transit",
+        Hyderabad: "\u20B9800 \u2013 \u20B91,400 / transit",
+        Coimbatore: "\u20B9600 \u2013 \u20B91,100 / transit"
+      },
+      marketReferenceNote: "Includes live family WhatsApp tracking and verified ID badge accompaniment."
+    }
+  },
+  "women-drivers": {
+    serviceSlug: "women-drivers",
+    serviceName: "Professional Women Chauffeuses",
+    category: "travel",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift8Hr: 1199,
+      shift12Hr: 1499
+    },
+    startingPrice: 1199,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Single Day Shift or Monthly Corporate/Family Retainer",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "8-hour day duty in customer's personal vehicle, overtime at \u20B9120/hour.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B91,100 \u2013 \u20B91,600 / day",
+        Chennai: "\u20B91,000 \u2013 \u20B91,400 / day",
+        Hyderabad: "\u20B91,100 \u2013 \u20B91,500 / day",
+        Coimbatore: "\u20B9900 \u2013 \u20B91,300 / day"
+      },
+      marketReferenceNote: "Commercial badge drivers with defensive driving training and police verification."
+    }
+  },
+  "home-personal-care": {
+    serviceSlug: "home-personal-care",
+    serviceName: "Home & Personal Care",
+    category: "home",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift8Hr: 1099,
+      shift12Hr: 1299
+    },
+    startingPrice: 1099,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "1 Day (Flexible trial)",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "8-hr morning/day personal grooming and hygiene shift.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B91,000 \u2013 \u20B91,500 / day",
+        Chennai: "\u20B9950 \u2013 \u20B91,400 / day",
+        Hyderabad: "\u20B91,000 \u2013 \u20B91,450 / day",
+        Coimbatore: "\u20B9900 \u2013 \u20B91,300 / day"
+      },
+      marketReferenceNote: "Non-clinical hygiene and bathroom safety assistance."
+    }
+  },
+  "airport-pickup": {
+    serviceSlug: "airport-pickup",
+    serviceName: "Airport Meet & Greet Assisted Travel",
+    category: "travel",
+    pricingType: "Confirmed",
+    baseUnit: "trip",
+    pricingTiers: {
+      perTrip: 899
+    },
+    startingPrice: 899,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Single Terminal Arrival or Departure (Up to 3.5 hours)",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "Meeting at arrival gate, luggage assistance, and vehicle handover.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B9800 \u2013 \u20B91,400",
+        Chennai: "\u20B9750 \u2013 \u20B91,200",
+        Hyderabad: "\u20B9800 \u2013 \u20B91,300",
+        Coimbatore: "\u20B9650 \u2013 \u20B91,000"
+      },
+      marketReferenceNote: "Includes flight delay buffer up to 90 minutes without surcharge."
+    }
+  },
+  "railway-assistance": {
+    serviceSlug: "railway-assistance",
+    serviceName: "Railway Platform Assistance",
+    category: "travel",
+    pricingType: "Confirmed",
+    baseUnit: "trip",
+    pricingTiers: {
+      perTrip: 699
+    },
+    startingPrice: 699,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Single Train Boarding / Deboarding (Up to 2.5 hours)",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "Meeting at station porch, porter coordination, and coach seat accompaniment.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B9600 \u2013 \u20B91,000",
+        Chennai: "\u20B9550 \u2013 \u20B9900",
+        Hyderabad: "\u20B9600 \u2013 \u20B9950",
+        Coimbatore: "\u20B9500 \u2013 \u20B9800"
+      },
+      marketReferenceNote: "Porter fee reimbursed at actuals; accompaniment fee fixed."
+    }
+  },
+  "lifestyle-support": {
+    serviceSlug: "lifestyle-support",
+    serviceName: "Errand & Lifestyle Accompaniment",
+    category: "lifestyle",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift8Hr: 899
+    },
+    startingPrice: 899,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Single 4-8 Hour Session",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "Clinic visits, temple visits, and social errand accompaniment.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B9800 \u2013 \u20B91,200 / day",
+        Chennai: "\u20B9700 \u2013 \u20B91,100 / day",
+        Hyderabad: "\u20B9750 \u2013 \u20B91,150 / day",
+        Coimbatore: "\u20B9650 \u2013 \u20B91,000 / day"
+      },
+      marketReferenceNote: "Friendly companionship; travel fares covered separately."
+    }
+  },
+  "security-support": {
+    serviceSlug: "security-support",
+    serviceName: "Custom Safety & Event Assisted Travel",
+    category: "safety",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift8Hr: 1899,
+      shift12Hr: 2399
+    },
+    startingPrice: 1899,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Single 8-Hour Event Shift or Night Standby",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "Event entrance safety, solo woman commuter transit standby.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B91,800 \u2013 \u20B92,800 / shift",
+        Chennai: "\u20B91,600 \u2013 \u20B92,500 / shift",
+        Hyderabad: "\u20B91,700 \u2013 \u20B92,600 / shift",
+        Coimbatore: "\u20B91,500 \u2013 \u20B92,200 / shift"
+      },
+      marketReferenceNote: "PSARA compliant background checks; unarmed assisted travel duty."
+    }
+  },
+  "care-coordination": {
+    serviceSlug: "care-coordination",
+    serviceName: "Dedicated Care Coordination & Remote Family Support",
+    category: "healthcare",
+    pricingType: "Confirmed",
+    baseUnit: "day",
+    pricingTiers: {
+      shift8Hr: 499,
+      shift12Hr: 699
+    },
+    startingPrice: 499,
+    taxTreatment: {
+      gstRate: 0.18,
+      sacCode: "9993",
+      label: "+ 18% statutory GST with official tax invoice",
+      reimbursementEligible: true
+    },
+    minimumEngagement: "Weekly or Monthly Care Management Plan",
+    depositRequired: false,
+    brokerFee: 0,
+    replacementCost: 0,
+    shiftAssumptions: "Dedicated case manager, daily WhatsApp summaries, and doctor appointment coordination.",
+    marketBenchmark: {
+      cityAverages: {
+        Bengaluru: "\u20B9500 \u2013 \u20B91,000 / week",
+        Chennai: "\u20B9450 \u2013 \u20B9900 / week",
+        Hyderabad: "\u20B9450 \u2013 \u20B9950 / week",
+        Coimbatore: "\u20B9400 \u2013 \u20B9800 / week"
+      },
+      marketReferenceNote: "Includes single-point-of-contact coordinator and WhatsApp updates."
+    }
+  }
+};
+
+// src/data/cityAvailability.ts
+var CANONICAL_CITY_CLUSTERS = [
+  // ==========================================
+  // ACTIVE OPERATIONAL METROS (South India Core)
+  // ==========================================
+  {
+    slug: "bengaluru",
+    name: "Bengaluru",
+    state: "Karnataka",
+    tier: "ACTIVE_METRO",
+    overallReadiness: "Operational",
+    statusBadge: "Active Operating Hub",
+    operationalClusterSLA: "90-Min Regional Backup Protocol",
+    commandCenterAddress: "SafeHub Towers, 100 Feet Road, Indiranagar, Bengaluru 560038",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "Indiranagar & Central", type: "Core Cluster", readiness: "Operational" },
+      { name: "Koramangala & HSR Layout", type: "Core Cluster", readiness: "Operational" },
+      { name: "Whitefield & ITPL Corridor", type: "Core Cluster", readiness: "Operational" },
+      { name: "Jayanagar & JP Nagar", type: "Core Cluster", readiness: "Operational" },
+      { name: "Malleshwaram & Rajajinagar", type: "Core Cluster", readiness: "Operational" },
+      { name: "Hebbal & North Outer Ring Road", type: "Core Cluster", readiness: "Operational" },
+      { name: "Electronic City Corridor", type: "Extended Corridor", readiness: "Operational" },
+      { name: "Bannerghatta Road", type: "Extended Corridor", readiness: "Operational" },
+      { name: "Kengeri & Mysore Road Suburbs", type: "Assessment Zone", readiness: "Assessment required" }
+    ],
+    operationalServices: [
+      "elderly-care",
+      "home-care-elderly",
+      "hospital-attendants",
+      "nursing-services",
+      "home-nursing",
+      "post-natal-care",
+      "new-mom-support",
+      "travel-assistance",
+      "women-drivers",
+      "airport-pickup",
+      "airport-assistance",
+      "railway-assistance",
+      "pickup",
+      "drop",
+      "short-distance-companion",
+      "home-personal-care",
+      "lifestyle-support",
+      "security-support"
+    ],
+    assessmentRequiredServices: [
+      "long-distance-companion",
+      "assisted-living-technology",
+      "specialized-dementia-care",
+      "palliative-respite"
+    ],
+    plannedServices: []
+  },
+  {
+    slug: "chennai",
+    name: "Chennai",
+    state: "Tamil Nadu",
+    tier: "ACTIVE_METRO",
+    overallReadiness: "Operational",
+    statusBadge: "Active Operating Hub",
+    operationalClusterSLA: "90-Min Regional Backup Protocol",
+    commandCenterAddress: "CareTower, Anna Salai, T. Nagar, Chennai 600017",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "T. Nagar & Nungambakkam", type: "Core Cluster", readiness: "Operational" },
+      { name: "Adyar & Besant Nagar", type: "Core Cluster", readiness: "Operational" },
+      { name: "Mylapore & Mandaveli", type: "Core Cluster", readiness: "Operational" },
+      { name: "Anna Nagar & Kilpauk", type: "Core Cluster", readiness: "Operational" },
+      { name: "Velachery & OMR IT Corridor", type: "Core Cluster", readiness: "Operational" },
+      { name: "Greams Road Hospital Zone", type: "Core Cluster", readiness: "Operational" },
+      { name: "Tambaram & Chromepet", type: "Extended Corridor", readiness: "Operational" },
+      { name: "Porur & Vadapalani", type: "Extended Corridor", readiness: "Operational" },
+      { name: "Avadi & Outer West", type: "Assessment Zone", readiness: "Assessment required" }
+    ],
+    operationalServices: [
+      "elderly-care",
+      "home-care-elderly",
+      "hospital-attendants",
+      "nursing-services",
+      "home-nursing",
+      "post-natal-care",
+      "new-mom-support",
+      "travel-assistance",
+      "women-drivers",
+      "airport-pickup",
+      "airport-assistance",
+      "railway-assistance",
+      "pickup",
+      "drop",
+      "short-distance-companion",
+      "home-personal-care",
+      "lifestyle-support",
+      "security-support"
+    ],
+    assessmentRequiredServices: [
+      "long-distance-companion",
+      "assisted-living-technology",
+      "specialized-dementia-care",
+      "palliative-respite"
+    ],
+    plannedServices: []
+  },
+  {
+    slug: "hyderabad",
+    name: "Hyderabad",
+    state: "Telangana",
+    tier: "ACTIVE_METRO",
+    overallReadiness: "Operational",
+    statusBadge: "Active Operating Hub",
+    operationalClusterSLA: "90-Min Regional Backup Protocol",
+    commandCenterAddress: "CyberCare Complex, Hitec City, Madhapur, Hyderabad 500081",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "Banjara Hills & Jubilee Hills", type: "Core Cluster", readiness: "Operational" },
+      { name: "Hitec City, Madhapur & Kondapur", type: "Core Cluster", readiness: "Operational" },
+      { name: "Gachibowli & Financial District", type: "Core Cluster", readiness: "Operational" },
+      { name: "Kukatpally & Miyapur", type: "Core Cluster", readiness: "Operational" },
+      { name: "Secunderabad & Begumpet", type: "Core Cluster", readiness: "Operational" },
+      { name: "Somajiguda & Ameerpet", type: "Core Cluster", readiness: "Operational" },
+      { name: "Uppal & LB Nagar", type: "Extended Corridor", readiness: "Operational" },
+      { name: "Shamshabad Airport Corridor", type: "Extended Corridor", readiness: "Operational" },
+      { name: "Kompally & Medchal", type: "Assessment Zone", readiness: "Assessment required" }
+    ],
+    operationalServices: [
+      "elderly-care",
+      "home-care-elderly",
+      "hospital-attendants",
+      "nursing-services",
+      "home-nursing",
+      "post-natal-care",
+      "new-mom-support",
+      "travel-assistance",
+      "women-drivers",
+      "airport-pickup",
+      "airport-assistance",
+      "railway-assistance",
+      "pickup",
+      "drop",
+      "short-distance-companion",
+      "home-personal-care",
+      "lifestyle-support",
+      "security-support"
+    ],
+    assessmentRequiredServices: [
+      "long-distance-companion",
+      "assisted-living-technology",
+      "specialized-dementia-care",
+      "palliative-respite"
+    ],
+    plannedServices: []
+  },
+  {
+    slug: "coimbatore",
+    name: "Coimbatore",
+    state: "Tamil Nadu",
+    tier: "ACTIVE_METRO",
+    overallReadiness: "Operational",
+    statusBadge: "Active Operating Hub",
+    operationalClusterSLA: "90-Min Regional Backup Protocol",
+    commandCenterAddress: "Greenway Hub, Avinashi Road, Peelamedu, Coimbatore 641004",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "RS Puram & Saibaba Colony", type: "Core Cluster", readiness: "Operational" },
+      { name: "Race Course & Gandhipuram", type: "Core Cluster", readiness: "Operational" },
+      { name: "Peelamedu & Avinashi Road Corridor", type: "Core Cluster", readiness: "Operational" },
+      { name: "Saravanampatti Tech Zone", type: "Core Cluster", readiness: "Operational" },
+      { name: "Singanallur & Ramanathapuram", type: "Core Cluster", readiness: "Operational" },
+      { name: "Vadavalli & Thondamuthur", type: "Extended Corridor", readiness: "Operational" },
+      { name: "Pollachi Road & Kinathukadavu", type: "Assessment Zone", readiness: "Assessment required" }
+    ],
+    operationalServices: [
+      "elderly-care",
+      "home-care-elderly",
+      "hospital-attendants",
+      "nursing-services",
+      "home-nursing",
+      "post-natal-care",
+      "new-mom-support",
+      "travel-assistance",
+      "airport-pickup",
+      "airport-assistance",
+      "railway-assistance",
+      "home-personal-care",
+      "lifestyle-support"
+    ],
+    assessmentRequiredServices: [
+      "pickup",
+      "drop",
+      "short-distance-companion",
+      "long-distance-companion",
+      "assisted-living-technology",
+      "women-drivers",
+      "security-support"
+    ],
+    plannedServices: []
+  },
+  // ==========================================
+  // PLANNED EXPANSION CITIES (Evaluation Phase)
+  // ==========================================
+  {
+    slug: "kochi",
+    name: "Kochi",
+    state: "Kerala",
+    tier: "PLANNED_EXPANSION",
+    overallReadiness: "Planned",
+    statusBadge: "Under Operational Evaluation",
+    operationalClusterSLA: "Cluster Deployment in Progress",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "Kakkanad & Infopark Corridor", type: "Assessment Zone", readiness: "Planned" },
+      { name: "Ernakulam City & Panampilly Nagar", type: "Assessment Zone", readiness: "Planned" },
+      { name: "Aluva & Nedumbassery Airport Corridor", type: "Assessment Zone", readiness: "Planned" }
+    ],
+    operationalServices: [],
+    assessmentRequiredServices: [
+      "travel-assistance",
+      // Inter-city transit to/from Bengaluru/Chennai
+      "airport-pickup"
+    ],
+    plannedServices: [
+      "elderly-care",
+      "hospital-attendants",
+      "nursing-services",
+      "post-natal-care"
+    ],
+    expansionEvaluationNotes: "Operational evaluation underway focusing on NRI family eldercare demand and vetted Malayalam-speaking attendants. We accept advance expressions of interest but do not offer instant 90-min dispatch until regional cluster staffing completes."
+  },
+  {
+    slug: "mysuru",
+    name: "Mysuru",
+    state: "Karnataka",
+    tier: "PLANNED_EXPANSION",
+    overallReadiness: "Planned",
+    statusBadge: "Under Operational Evaluation",
+    operationalClusterSLA: "Bengaluru Corridor Dispatch",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "Gokulam & Jayalakshmipuram", type: "Assessment Zone", readiness: "Planned" },
+      { name: "Saraswathipuram & Kuvempunagar", type: "Assessment Zone", readiness: "Planned" },
+      { name: "Vijayanagar & Hootagalli", type: "Assessment Zone", readiness: "Planned" }
+    ],
+    operationalServices: [],
+    assessmentRequiredServices: [
+      "elderly-care",
+      // Dispatched upon 48-hr advance review from Bengaluru corridor
+      "travel-assistance"
+    ],
+    plannedServices: [
+      "hospital-attendants",
+      "nursing-services",
+      "post-natal-care"
+    ],
+    expansionEvaluationNotes: "Evaluated as an extension of the Bengaluru-Mysuru expressway corridor. 24-hr live-in eldercare can be arranged on a scheduled 48-hr assessment basis."
+  },
+  {
+    slug: "pune",
+    name: "Pune",
+    state: "Maharashtra",
+    tier: "PLANNED_EXPANSION",
+    overallReadiness: "Planned",
+    statusBadge: "Under Operational Evaluation",
+    operationalClusterSLA: "Cluster Deployment in Progress",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "Kothrud & Deccan", type: "Assessment Zone", readiness: "Planned" },
+      { name: "Hinjawadi IT Corridor & Wakad", type: "Assessment Zone", readiness: "Planned" },
+      { name: "Kalyani Nagar & Viman Nagar", type: "Assessment Zone", readiness: "Planned" }
+    ],
+    operationalServices: [],
+    assessmentRequiredServices: [
+      "corporate-caregiving-support"
+    ],
+    plannedServices: [
+      "elderly-care",
+      "hospital-attendants",
+      "nursing-services"
+    ],
+    expansionEvaluationNotes: "Market feasibility study active for West India tech corridor. Families can register interest to receive updates when vetted Marathi and Hindi attendant rosters launch."
+  },
+  {
+    slug: "visakhapatnam",
+    name: "Visakhapatnam",
+    state: "Andhra Pradesh",
+    tier: "PLANNED_EXPANSION",
+    overallReadiness: "Planned",
+    statusBadge: "Under Operational Evaluation",
+    operationalClusterSLA: "Cluster Deployment in Progress",
+    coordinatorHelpline: "+91 88254 93949",
+    coverageZones: [
+      { name: "MVP Colony & Beach Road", type: "Assessment Zone", readiness: "Planned" },
+      { name: "Siripuram & Waltair", type: "Assessment Zone", readiness: "Planned" }
+    ],
+    operationalServices: [],
+    assessmentRequiredServices: [
+      "travel-assistance"
+    ],
+    plannedServices: [
+      "elderly-care",
+      "hospital-attendants"
+    ],
+    expansionEvaluationNotes: "Assessing healthcare and retirement community needs along coastal Andhra. Expressions of interest welcome."
+  }
+];
+
+// src/data/bookingPricingAndCities.ts
+var DEFAULT_PRICING_VERSION = 1;
+var DEFAULT_PRICING_RULES = [
+  {
+    offeringId: "elderly-care",
+    offeringName: "Elderly Care",
+    unit: "per_day",
+    unitLabel: "day",
+    baseRate: CANONICAL_SERVICE_PRICING["elderly-care"]?.startingPrice ?? 1299,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: true
+  },
+  {
+    offeringId: "hospital-attendants",
+    offeringName: "Hospital Assistance",
+    unit: "per_shift",
+    unitLabel: "shift / day",
+    baseRate: CANONICAL_SERVICE_PRICING["hospital-attendants"]?.startingPrice ?? 1499,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: true
+  },
+  {
+    offeringId: "nursing-services",
+    offeringName: "Nursing Services",
+    unit: "per_visit",
+    unitLabel: "visit / day",
+    baseRate: CANONICAL_SERVICE_PRICING["nursing-services"]?.startingPrice ?? 1999,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false,
+    note: "Indicative starting rate; confirmed after clinical prescription review."
+  },
+  {
+    offeringId: "post-natal-care",
+    offeringName: "Postnatal & Newborn Care",
+    unit: "per_day",
+    unitLabel: "day",
+    baseRate: CANONICAL_SERVICE_PRICING["post-natal-care"]?.startingPrice ?? 1499,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: true
+  },
+  {
+    offeringId: "travel-assistance",
+    offeringName: "Travel & Mobility Assistance",
+    unit: "per_trip",
+    unitLabel: "trip / day",
+    baseRate: CANONICAL_SERVICE_PRICING["travel-assistance"]?.startingPrice ?? 1599,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false,
+    note: "Indicative companion rate; transport fares and outstation logistics confirmed on review."
+  },
+  {
+    offeringId: "pickup",
+    offeringName: "Pickup & Drop Assistance",
+    unit: "per_trip",
+    unitLabel: "trip",
+    baseRate: 899,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false,
+    note: "Indicative companion rate; multi-stop or vehicle charges confirmed on review."
+  },
+  {
+    offeringId: "railway-assistance",
+    offeringName: "Railway & Airport Assistance",
+    unit: "per_trip",
+    unitLabel: "trip",
+    baseRate: CANONICAL_SERVICE_PRICING["railway-assistance"]?.startingPrice ?? 899,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: true
+  },
+  // Technology offerings use quotation / review pricing (never fake ₹0)
+  {
+    offeringId: "tech-digital-platforms",
+    offeringName: "Digital Platforms",
+    unit: "custom_quotation",
+    unitLabel: "deployment",
+    baseRate: null,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false
+  },
+  {
+    offeringId: "tech-rpm",
+    offeringName: "Remote Patient Monitoring (RPM)",
+    unit: "custom_quotation",
+    unitLabel: "setup",
+    baseRate: null,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false
+  },
+  {
+    offeringId: "tech-wearables",
+    offeringName: "Wearable Health Technology",
+    unit: "per_device",
+    unitLabel: "device",
+    baseRate: null,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false
+  },
+  {
+    offeringId: "tech-smart-sensors",
+    offeringName: "Smart-Home Ambient Sensors",
+    unit: "custom_quotation",
+    unitLabel: "pilot",
+    baseRate: null,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false
+  },
+  {
+    offeringId: "tech-fall-detection",
+    offeringName: "Fall Detection & Prevention",
+    unit: "custom_quotation",
+    unitLabel: "consultation",
+    baseRate: null,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false
+  },
+  {
+    offeringId: "tech-ai-analytics",
+    offeringName: "AI & Predictive Health Analytics",
+    unit: "custom_quotation",
+    unitLabel: "evaluation",
+    baseRate: null,
+    additionalCharge: 0,
+    travelCharge: 0,
+    gstRate: 0.18,
+    isConfirmed: false
+  }
+];
+var DEFAULT_CITY_CONFIGS = CANONICAL_CITY_CLUSTERS.map((c) => ({
+  citySlug: c.slug,
+  cityName: c.name,
+  state: c.state,
+  active: c.tier === "ACTIVE_METRO",
+  serviceAreas: c.coverageZones.map((z) => z.name),
+  operationalOfferings: c.operationalServices,
+  reviewRequiredOfferings: c.assessmentRequiredServices
+}));
+
 // src/server/auth/sheets-dal.ts
 var APPS_SCRIPT_URL = process.env.APNACARE_OPERATIONS_SCRIPT_URL || process.env.VITE_OPERATIONS_SCRIPT_URL || "https://script.google.com/macros/s/AKfycbzdI6wjqeGAgTveEXBpPAtX3g2WHOX8f8P5nwu_Zkk9HzSPV9e5Gr7aozq_xhbdxC1KAQ/exec";
 var DB_SECRET = process.env.APNACARE_DB_SECRET || "apnacare-ops-secret-2026";
@@ -14169,6 +16175,11 @@ var InMemoryDb = class {
   timelineEvents = /* @__PURE__ */ new Map();
   documents = /* @__PURE__ */ new Map();
   activityLogs = [];
+  publishedBookingConfig = JSON.parse(JSON.stringify(DEFAULT_BOOKING_CONFIG));
+  draftBookingConfig = JSON.parse(JSON.stringify(DEFAULT_BOOKING_CONFIG));
+  pricingRules = JSON.parse(JSON.stringify(DEFAULT_PRICING_RULES));
+  pricingVersion = DEFAULT_PRICING_VERSION;
+  cityConfigs = JSON.parse(JSON.stringify(DEFAULT_CITY_CONFIGS));
   initialized = false;
   async initDefaults() {
     if (this.initialized) return;

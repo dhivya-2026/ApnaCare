@@ -85,6 +85,19 @@ export async function handleUserAction(request: Request, action: string): Promis
         customer_phone: body.customer_phone || user?.phone || "",
         service_category: body.service_category,
         service_type: body.service_type || body.service_category,
+        domain: body.domain || "care-and-services",
+        form_version: Number(body.form_version) || 1,
+        pricing_version: Number(body.pricing_version) || 1,
+        pricing_summary: body.pricing_summary,
+        customer_profile: body.customer_profile,
+        recipients: body.recipients,
+        responses: body.responses,
+        documents: Array.isArray(body.documents)
+          ? body.documents.map((d: any) => ({ ...d, verified: false }))
+          : undefined,
+        clinical_review_required: Boolean(body.clinical_review_required),
+        missing_info_flag: Boolean(body.missing_info_flag),
+        consent_recorded: Boolean(body.consent_recorded),
         division: body.division,
         travel_type: body.travel_type,
         pickup_location: body.pickup_location,
@@ -101,7 +114,7 @@ export async function handleUserAction(request: Request, action: string): Promis
         end_time: body.end_time || "08:00 PM",
         duration: body.duration || "1 Day (12 hrs)",
         special_requirements: body.special_requirements || "",
-        booking_status: "requested",
+        booking_status: body.booking_status || "requested",
       });
 
       return jsonResponse({ success: true, booking }, 201);

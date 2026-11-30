@@ -43,6 +43,8 @@ import {
 } from "@/server/auth/types";
 import { SahaAllocationModal } from "@/components/site/dashboard/SahaAllocationModal";
 import { CareTimelineModal } from "@/components/site/dashboard/CareTimelineModal";
+import { AdminConfigBuilder } from "@/components/site/dashboard/AdminConfigBuilder";
+import { AdminBookingDetailModal } from "@/components/site/dashboard/AdminBookingDetailModal";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/dashboard/admin")({
@@ -65,7 +67,9 @@ function AdminDashboardPage() {
 
 function AdminDashboardContent() {
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<"overview" | "reports" | "users" | "attendants" | "bookings" | "attendance">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "reports" | "users" | "attendants" | "bookings" | "attendance" | "config">("overview");
+  const [detailBooking, setDetailBooking] = useState<BookingRecord | null>(null);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
 
   const [stats, setStats] = useState<any>({
     totalUsers: 142,
@@ -572,6 +576,16 @@ function AdminDashboardContent() {
           >
             <FileSpreadsheet className="size-3.5" />
             Reports (Daily, Weekly, Monthly)
+          </button>
+
+          <button
+            onClick={() => setActiveTab("config")}
+            className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 ${
+              activeTab === "config" ? "bg-amber-600 text-white shadow-2xs" : "text-muted-foreground hover:bg-secondary"
+            }`}
+          >
+            <Sparkles className="size-3.5" />
+            Configuration Builder
           </button>
 
           <button
@@ -1513,6 +1527,18 @@ function AdminDashboardContent() {
                           variant="outline"
                           className="font-semibold text-xs h-7 px-2.5 gap-1"
                           onClick={() => {
+                            setDetailBooking(b);
+                            setDetailModalOpen(true);
+                          }}
+                        >
+                          <FileText className="size-3.5 text-primary" />
+                          Details
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="font-semibold text-xs h-7 px-2.5 gap-1"
+                          onClick={() => {
                             setTimelineBooking(b);
                             setTimelineModalOpen(true);
                           }}
@@ -1612,12 +1638,22 @@ function AdminDashboardContent() {
           </div>
         )}
 
+        {/* TAB 7: NO-CODE CONFIGURATION BUILDER */}
+        {activeTab === "config" && <AdminConfigBuilder />}
+
         {/* ASSISTED SAHA ALLOCATION ENGINE MODAL */}
         <SahaAllocationModal
           open={allocationModalOpen}
           onOpenChange={setAllocationModalOpen}
           booking={selectedBooking}
           onAssigned={handleAssignedFromModal}
+        />
+
+        {/* BOOKING DETAIL & REQUIREMENT INSPECTION MODAL */}
+        <AdminBookingDetailModal
+          open={detailModalOpen}
+          onOpenChange={setDetailModalOpen}
+          booking={detailBooking}
         />
 
         {/* CARE TIMELINE AUDIT MODAL */}
