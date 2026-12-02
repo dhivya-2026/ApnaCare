@@ -9,6 +9,9 @@ import {
   type DynamicQuestion,
 } from "@/data/universalBookingConfig";
 import { cn } from "@/lib/utils";
+import { LocationPickerInput } from "@/components/site/LocationPickerInput";
+import { InlinePinpointMap, type MapPinItem } from "@/components/site/InlinePinpointMap";
+import { isLocationQuestion, type MapCoordinates } from "@/lib/location";
 
 export interface UploadedDocMeta {
   name: string;
@@ -47,6 +50,16 @@ export function DynamicQuestionRenderer({
 }: Props) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  const [activePinBySection, setActivePinBySection] = useState<Record<string, string>>({});
+
+  function parseCoords(raw: unknown): MapCoordinates | undefined {
+    if (typeof raw !== "string" || !raw.includes(",")) return undefined;
+    const [latStr, lngStr] = raw.split(",");
+    const lat = Number(latStr);
+    const lng = Number(lngStr);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined;
+    return { lat, lng };
+  }
 
   const visibleQuestions = questions.filter((q) => isQuestionVisible(q, answers));
 
@@ -291,6 +304,37 @@ export function DynamicQuestionRenderer({
                 );
               }
 
+              if (isLocationQuestion(q)) {
+                return (
+                  <div key={q.id}>
+                    <Label htmlFor={`q-${q.id}`}>
+                      {q.label}
+                      {req ? " *" : " (Optional)"}
+                    </Label>
+                    <div className="mt-1.5">
+                      <LocationPickerInput
+                        id={`q-${q.id}`}
+                        value={String(val ?? "")}
+                        onChange={(address, coords) => {
+                          onChange(q.id, address);
+                          if (coords) {
+                            onChange(`${q.id}_coords`, `${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`);
+                          }
+                        }}
+                        placeholder={q.placeholder}
+                        cityHint={city}
+                      />
+                    </div>
+                    {q.helpText && <p className="mt-1 text-[11px] text-muted-foreground">{q.helpText}</p>}
+                    {err && (
+                      <p role="alert" className="mt-1 text-xs font-semibold text-destructive">
+                        {err}
+                      </p>
+                    )}
+                  </div>
+                );
+              }
+
               return (
                 <div key={q.id}>
                   <Label htmlFor={`q-${q.id}`}>
@@ -315,6 +359,40 @@ export function DynamicQuestionRenderer({
               );
             })}
           </div>
+          {(() => {
+            const locQuestions = sec.items.filter((item) => isLocationQuestion(item));
+            if (locQuestions.length === 0) return null;
+            const pins: MapPinItem[] = locQuestions.map((lq, idx) => {
+              const shortLabel = lq.id.includes("destination") || lq.id.includes("drop")
+                ? "Destination"
+                : lq.id.includes("pickup") || lq.id.includes("boarding")
+                ? "Pickup"
+                : lq.label.replace(/\s*\*$/, "").slice(0, 22);
+              return {
+                id: lq.id,
+                label: shortLabel,
+                color: idx === 0 ? "emerald" : "terracotta",
+                coords: parseCoords(answers[`${lq.id}_coords`]),
+                address: String(answers[lq.id] ?? ""),
+              };
+            });
+            const activePinId = activePinBySection[sec.title] && pins.some((p) => p.id === activePinBySection[sec.title])
+              ? activePinBySection[sec.title]
+              : pins[0].id;
+            return (
+              <InlinePinpointMap
+                pins={pins}
+                activePinId={activePinId}
+                onSelectPinTarget={(id) => setActivePinBySection((prev) => ({ ...prev, [sec.title]: id }))}
+                onPinLocation={(pinId, address, coords) => {
+                  onChange(pinId, address);
+                  onChange(`${pinId}_coords`, `${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`);
+                }}
+                cityHint={city}
+                heightClassName="h-64"
+              />
+            );
+          })()}
         </div>
       ))}
 

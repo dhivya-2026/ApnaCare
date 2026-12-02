@@ -88,6 +88,16 @@ export default {
         const { handleAdminAction } = await import("./server/auth/routes/admin-dispatcher");
         return await handleAdminAction(request, action);
       }
+      if (url.pathname.startsWith("/api/partner/")) {
+        const action = url.pathname.replace(/^\/api\/partner\//, "").split("/")[0];
+        const { handlePartnerAction } = await import("./server/auth/routes/partner-dispatcher");
+        return await handlePartnerAction(request, action);
+      }
+      if (url.pathname.startsWith("/api/payments/")) {
+        const action = url.pathname.replace(/^\/api\/payments\//, "").split("/")[0];
+        const { handlePaymentAction } = await import("./server/auth/routes/payment-dispatcher");
+        return await handlePaymentAction(request, action);
+      }
 
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

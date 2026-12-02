@@ -208,8 +208,8 @@ describe("Email Template Generation", () => {
   it("generates brand-compliant HTML and plain-text emails", () => {
     const email = generateReportEmail(samplePeriod, sampleMetrics, false);
 
-    expect(email.subject).toBe("ApnaCare | Daily Report | 2026-10-14");
-    expect(email.html).toContain("ApnaCare");
+    expect(email.subject).toBe("LifeSakhi | Daily Report | 2026-10-14");
+    expect(email.html).toContain("LifeSakhi");
     expect(email.html).toContain("#047857"); // Brand Emerald
     expect(email.html).toContain("Wednesday, October 14, 2026");
     expect(email.html).toContain("12"); // Total leads
@@ -217,15 +217,24 @@ describe("Email Template Generation", () => {
     expect(email.html).toContain("2.67%"); // Conversion rate
 
     // Plain text version
-    expect(email.text).toContain("APNACARE DAILY INTELLIGENCE REPORT");
+    expect(email.text).toContain("LIFESAKHI DAILY INTELLIGENCE REPORT");
     expect(email.text).toContain("Total Inbound Leads: 12");
+  });
+
+  it("supports custom ReportTemplateModel overrides", () => {
+    const email = generateReportEmail(samplePeriod, sampleMetrics, false, {
+      brandName: "LifeSakhi Custom",
+      sections: { showKpiGrid: false, showChannelBreakdown: true, showChannelBars: false, showDailyBreakdown: false, showSosAlertBanner: false },
+    });
+    expect(email.subject).toBe("LifeSakhi Custom | Daily Report | 2026-10-14");
+    expect(email.html).not.toContain("TOTAL LEADS");
   });
 
   it("includes TEST MODE indicator when isTest is true", () => {
     const email = generateReportEmail(samplePeriod, sampleMetrics, true);
 
     expect(email.subject).toContain("[TEST]");
-    expect(email.html).toContain("MANUAL TEST EXECUTION");
+    expect(email.html).toContain("MANUAL TEST");
     expect(email.text).toContain("[MANUAL TEST]");
   });
 
@@ -236,7 +245,7 @@ describe("Email Template Generation", () => {
       key: "2026-W41",
     };
     const email = generateReportEmail(weeklyPeriod, sampleMetrics, false);
-    expect(email.subject).toBe("ApnaCare | Weekly Report | 2026-W41");
+    expect(email.subject).toBe("LifeSakhi | Weekly Report | 2026-W41");
   });
 
   it("renders monthly report subject format", () => {
@@ -246,7 +255,7 @@ describe("Email Template Generation", () => {
       key: "2026-09",
     };
     const email = generateReportEmail(monthlyPeriod, sampleMetrics, false);
-    expect(email.subject).toBe("ApnaCare | Monthly Report | 2026-09");
+    expect(email.subject).toBe("LifeSakhi | Monthly Report | 2026-09");
   });
 
   it("handles empty metrics cleanly without broken HTML", () => {

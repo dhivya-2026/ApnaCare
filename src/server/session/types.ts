@@ -7,9 +7,15 @@ export type UserRole =
   | "customer"
   | "attendant"
   | "saha"
+  | "saha_attendant"
   | "coordinator"
   | "admin"
-  | "super_admin";
+  | "operations_admin"
+  | "super_admin"
+  | "partner_admin"
+  | "partner_member"
+  | "finance_admin"
+  | "support_agent";
 
 export interface AttendantMetadata {
   name: string;
@@ -17,6 +23,8 @@ export interface AttendantMetadata {
   city: string;
   roleTitle?: string;
   attendantId?: string;
+  organisationId?: string;
+  organisationName?: string;
 }
 
 export interface SessionData {

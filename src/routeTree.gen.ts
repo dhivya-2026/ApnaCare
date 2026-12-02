@@ -30,15 +30,18 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as CitiesCityRouteImport } from './routes/cities.$city'
 import { Route as DashboardAdminRouteImport } from './routes/dashboard.admin'
 import { Route as DashboardAttendantRouteImport } from './routes/dashboard.attendant'
+import { Route as DashboardPartnerRouteImport } from './routes/dashboard.partner'
 import { Route as DashboardUserRouteImport } from './routes/dashboard.user'
 import { Route as KnowledgeHubIndexRouteImport } from './routes/knowledge-hub.index'
 import { Route as KnowledgeHubSlugRouteImport } from './routes/knowledge-hub.$slug'
 import { Route as LoginIndexRouteImport } from './routes/login.index'
 import { Route as LoginAdminRouteImport } from './routes/login.admin'
 import { Route as LoginAttendantRouteImport } from './routes/login.attendant'
+import { Route as LoginPartnerRouteImport } from './routes/login.partner'
 import { Route as LoginUserRouteImport } from './routes/login.user'
 import { Route as OfferingsAssistedLivingTechnologyRouteImport } from './routes/offerings_.assisted-living-technology'
 import { Route as RegisterAttendantRouteImport } from './routes/register.attendant'
+import { Route as RegisterPartnerRouteImport } from './routes/register.partner'
 import { Route as RegisterUserRouteImport } from './routes/register.user'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
@@ -149,6 +152,11 @@ const DashboardAttendantRoute = DashboardAttendantRouteImport.update({
   path: '/dashboard/attendant',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardPartnerRoute = DashboardPartnerRouteImport.update({
+  id: '/dashboard/partner',
+  path: '/dashboard/partner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardUserRoute = DashboardUserRouteImport.update({
   id: '/dashboard/user',
   path: '/dashboard/user',
@@ -179,6 +187,11 @@ const LoginAttendantRoute = LoginAttendantRouteImport.update({
   path: '/login/attendant',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginPartnerRoute = LoginPartnerRouteImport.update({
+  id: '/login/partner',
+  path: '/login/partner',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginUserRoute = LoginUserRouteImport.update({
   id: '/login/user',
   path: '/login/user',
@@ -193,6 +206,11 @@ const OfferingsAssistedLivingTechnologyRoute =
 const RegisterAttendantRoute = RegisterAttendantRouteImport.update({
   id: '/register/attendant',
   path: '/register/attendant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterPartnerRoute = RegisterPartnerRouteImport.update({
+  id: '/register/partner',
+  path: '/register/partner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterUserRoute = RegisterUserRouteImport.update({
@@ -238,13 +256,16 @@ export interface FileRoutesByFullPath {
   '/cities/$city': typeof CitiesCityRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/attendant': typeof DashboardAttendantRoute
+  '/dashboard/partner': typeof DashboardPartnerRoute
   '/dashboard/user': typeof DashboardUserRoute
   '/knowledge-hub/$slug': typeof KnowledgeHubSlugRoute
   '/login/admin': typeof LoginAdminRoute
   '/login/attendant': typeof LoginAttendantRoute
+  '/login/partner': typeof LoginPartnerRoute
   '/login/user': typeof LoginUserRoute
   '/offerings/assisted-living-technology': typeof OfferingsAssistedLivingTechnologyRoute
   '/register/attendant': typeof RegisterAttendantRoute
+  '/register/partner': typeof RegisterPartnerRoute
   '/register/user': typeof RegisterUserRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
@@ -274,13 +295,16 @@ export interface FileRoutesByTo {
   '/cities/$city': typeof CitiesCityRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/attendant': typeof DashboardAttendantRoute
+  '/dashboard/partner': typeof DashboardPartnerRoute
   '/dashboard/user': typeof DashboardUserRoute
   '/knowledge-hub/$slug': typeof KnowledgeHubSlugRoute
   '/login/admin': typeof LoginAdminRoute
   '/login/attendant': typeof LoginAttendantRoute
+  '/login/partner': typeof LoginPartnerRoute
   '/login/user': typeof LoginUserRoute
   '/offerings/assisted-living-technology': typeof OfferingsAssistedLivingTechnologyRoute
   '/register/attendant': typeof RegisterAttendantRoute
+  '/register/partner': typeof RegisterPartnerRoute
   '/register/user': typeof RegisterUserRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
@@ -311,13 +335,16 @@ export interface FileRoutesById {
   '/cities/$city': typeof CitiesCityRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/attendant': typeof DashboardAttendantRoute
+  '/dashboard/partner': typeof DashboardPartnerRoute
   '/dashboard/user': typeof DashboardUserRoute
   '/knowledge-hub/$slug': typeof KnowledgeHubSlugRoute
   '/login/admin': typeof LoginAdminRoute
   '/login/attendant': typeof LoginAttendantRoute
+  '/login/partner': typeof LoginPartnerRoute
   '/login/user': typeof LoginUserRoute
   '/offerings_/assisted-living-technology': typeof OfferingsAssistedLivingTechnologyRoute
   '/register/attendant': typeof RegisterAttendantRoute
+  '/register/partner': typeof RegisterPartnerRoute
   '/register/user': typeof RegisterUserRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
@@ -349,13 +376,16 @@ export interface FileRouteTypes {
     | '/cities/$city'
     | '/dashboard/admin'
     | '/dashboard/attendant'
+    | '/dashboard/partner'
     | '/dashboard/user'
     | '/knowledge-hub/$slug'
     | '/login/admin'
     | '/login/attendant'
+    | '/login/partner'
     | '/login/user'
     | '/offerings/assisted-living-technology'
     | '/register/attendant'
+    | '/register/partner'
     | '/register/user'
     | '/services/$slug'
     | '/solutions/$slug'
@@ -385,13 +415,16 @@ export interface FileRouteTypes {
     | '/cities/$city'
     | '/dashboard/admin'
     | '/dashboard/attendant'
+    | '/dashboard/partner'
     | '/dashboard/user'
     | '/knowledge-hub/$slug'
     | '/login/admin'
     | '/login/attendant'
+    | '/login/partner'
     | '/login/user'
     | '/offerings/assisted-living-technology'
     | '/register/attendant'
+    | '/register/partner'
     | '/register/user'
     | '/services/$slug'
     | '/solutions/$slug'
@@ -421,13 +454,16 @@ export interface FileRouteTypes {
     | '/cities/$city'
     | '/dashboard/admin'
     | '/dashboard/attendant'
+    | '/dashboard/partner'
     | '/dashboard/user'
     | '/knowledge-hub/$slug'
     | '/login/admin'
     | '/login/attendant'
+    | '/login/partner'
     | '/login/user'
     | '/offerings_/assisted-living-technology'
     | '/register/attendant'
+    | '/register/partner'
     | '/register/user'
     | '/services/$slug'
     | '/solutions/$slug'
@@ -457,13 +493,16 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   DashboardAdminRoute: typeof DashboardAdminRoute
   DashboardAttendantRoute: typeof DashboardAttendantRoute
+  DashboardPartnerRoute: typeof DashboardPartnerRoute
   DashboardUserRoute: typeof DashboardUserRoute
   KnowledgeHubSlugRoute: typeof KnowledgeHubSlugRoute
   LoginAdminRoute: typeof LoginAdminRoute
   LoginAttendantRoute: typeof LoginAttendantRoute
+  LoginPartnerRoute: typeof LoginPartnerRoute
   LoginUserRoute: typeof LoginUserRoute
   OfferingsAssistedLivingTechnologyRoute: typeof OfferingsAssistedLivingTechnologyRoute
   RegisterAttendantRoute: typeof RegisterAttendantRoute
+  RegisterPartnerRoute: typeof RegisterPartnerRoute
   RegisterUserRoute: typeof RegisterUserRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
   SolutionsSlugRoute: typeof SolutionsSlugRoute
@@ -621,6 +660,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAttendantRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard/partner': {
+      id: '/dashboard/partner'
+      path: '/dashboard/partner'
+      fullPath: '/dashboard/partner'
+      preLoaderRoute: typeof DashboardPartnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/user': {
       id: '/dashboard/user'
       path: '/dashboard/user'
@@ -663,6 +709,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginAttendantRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login/partner': {
+      id: '/login/partner'
+      path: '/login/partner'
+      fullPath: '/login/partner'
+      preLoaderRoute: typeof LoginPartnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login/user': {
       id: '/login/user'
       path: '/login/user'
@@ -682,6 +735,13 @@ declare module '@tanstack/react-router' {
       path: '/register/attendant'
       fullPath: '/register/attendant'
       preLoaderRoute: typeof RegisterAttendantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/partner': {
+      id: '/register/partner'
+      path: '/register/partner'
+      fullPath: '/register/partner'
+      preLoaderRoute: typeof RegisterPartnerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register/user': {
@@ -747,14 +807,17 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   DashboardAdminRoute: DashboardAdminRoute,
   DashboardAttendantRoute: DashboardAttendantRoute,
+  DashboardPartnerRoute: DashboardPartnerRoute,
   DashboardUserRoute: DashboardUserRoute,
   KnowledgeHubSlugRoute: KnowledgeHubSlugRoute,
   LoginAdminRoute: LoginAdminRoute,
   LoginAttendantRoute: LoginAttendantRoute,
+  LoginPartnerRoute: LoginPartnerRoute,
   LoginUserRoute: LoginUserRoute,
   OfferingsAssistedLivingTechnologyRoute:
     OfferingsAssistedLivingTechnologyRoute,
   RegisterAttendantRoute: RegisterAttendantRoute,
+  RegisterPartnerRoute: RegisterPartnerRoute,
   RegisterUserRoute: RegisterUserRoute,
   ServicesSlugRoute: ServicesSlugRoute,
   SolutionsSlugRoute: SolutionsSlugRoute,

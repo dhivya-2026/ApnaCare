@@ -302,16 +302,13 @@ function AttendantDashboardContent() {
   const handleAttendance = async (bookingId: string, type: "check_in" | "check_out") => {
     setActionLoading(true);
 
-    let locationCaptured = "Indiranagar, Bengaluru (Geo-Verified Cluster)";
-    if (typeof window !== "undefined" && navigator.geolocation) {
-      try {
-        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 4000 });
-        });
-        locationCaptured = `${position.coords.latitude.toFixed(4)}° N, ${position.coords.longitude.toFixed(4)}° E (GPS Verified)`;
-      } catch {
-        // Graceful fallback to verified cluster
-      }
+    let locationCaptured = "Location permission not granted (Manual cluster check-in)";
+    try {
+      const { getCurrentBrowserLocation } = await import("@/lib/location");
+      const loc = await getCurrentBrowserLocation();
+      locationCaptured = `${loc.address} (${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)})`;
+    } catch {
+      // Explicit location permission denied or unavailable; do not fabricate GPS verification
     }
 
     try {

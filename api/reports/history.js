@@ -8,7 +8,7 @@ function getServerReportConfig() {
   const smtpPass = env.SMTP_PASS || "vtjhedzeriwrdlme";
   const resendApiKey = env.RESEND_API_KEY || "";
   const emailProvider = env.EMAIL_PROVIDER === "resend" ? "resend" : "nodemailer";
-  const fromEmail = env.REPORT_FROM_EMAIL || (smtpUser ? `ApnaCare Reports <${smtpUser}>` : "ApnaCare Reports <ayvihd.06@gmail.com>");
+  const fromEmail = env.REPORT_FROM_EMAIL || (smtpUser ? `LifeSakhi Reports <${smtpUser}>` : "LifeSakhi Reports <ayvihd.06@gmail.com>");
   const rawToEmails = env.REPORT_TO_EMAILS || "divabhrati.ramco@gmail.com";
   const toEmails = rawToEmails.split(",").map((e) => e.trim()).filter((e) => isValidEmail(e));
   if (toEmails.length === 0) {

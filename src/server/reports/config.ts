@@ -42,12 +42,12 @@ export function getServerReportConfig(): ServerReportConfig {
   const emailProvider: "nodemailer" | "resend" =
     env.EMAIL_PROVIDER === "resend" ? "resend" : "nodemailer";
 
-  // From Email: Verified sender address (e.g. ApnaCare Reports <ayvihd.06@gmail.com>)
+  // From Email: Verified sender address (e.g. LifeSakhi Reports <ayvihd.06@gmail.com>)
   const fromEmail =
     env.REPORT_FROM_EMAIL ||
     (smtpUser
-      ? `ApnaCare Reports <${smtpUser}>`
-      : "ApnaCare Reports <ayvihd.06@gmail.com>");
+      ? `LifeSakhi Reports <${smtpUser}>`
+      : "LifeSakhi Reports <ayvihd.06@gmail.com>");
 
   // Recipient Emails: Multiple comma-separated recipients supported
   const rawToEmails =

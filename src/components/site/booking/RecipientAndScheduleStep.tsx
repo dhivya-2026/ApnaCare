@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plus, Trash2, MapPin, Calendar, UserCheck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,9 @@ import {
 } from "@/data/bookingPricingAndCities";
 import type { BookingDomainId } from "@/data/universalBookingConfig";
 import type { FamilyMemberRecord } from "@/server/auth/types";
+import { LocationPickerInput } from "@/components/site/LocationPickerInput";
+import { InlinePinpointMap } from "@/components/site/InlinePinpointMap";
+import type { MapCoordinates } from "@/lib/location";
 
 export interface CustomerProfileDraft {
   name: string;
@@ -81,6 +85,7 @@ export function RecipientAndScheduleStep({
   const availability = customer.city
     ? checkConfigurableCityAvailability(customer.city, offeringSlug, cityConfigs)
     : null;
+  const [addressCoords, setAddressCoords] = useState<MapCoordinates | undefined>(undefined);
 
   const updateRecipient = (idx: number, patch: Partial<RecipientDraft>) => {
     onRecipientsChange(recipients.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
@@ -403,14 +408,40 @@ export function RecipientAndScheduleStep({
             <Label htmlFor="sched-address">
               {domain === "technology" ? "Property Address (Optional for consultation)" : "Full Address & Landmark *"}
             </Label>
-            <Input
-              id="sched-address"
-              value={schedule.fullAddress}
-              onChange={(e) => onScheduleChange({ fullAddress: e.target.value })}
-              placeholder="House/Flat no., street, landmark"
-              className="mt-1 h-11 rounded-xl text-xs sm:text-sm"
-            />
+            <div className="mt-1">
+              <LocationPickerInput
+                id="sched-address"
+                value={schedule.fullAddress}
+                onChange={(val, coords) => {
+                  onScheduleChange({ fullAddress: val });
+                  if (coords) setAddressCoords(coords);
+                }}
+                placeholder="House/Flat no., street, landmark"
+                cityHint={customer.city}
+              />
+            </div>
             {errors.address && <p role="alert" className="mt-1 text-xs text-destructive">{errors.address}</p>}
+          </div>
+
+          <div className="sm:col-span-2">
+            <InlinePinpointMap
+              pins={[
+                {
+                  id: "fullAddress",
+                  label: "Service Address",
+                  color: "emerald",
+                  coords: addressCoords,
+                  address: schedule.fullAddress,
+                },
+              ]}
+              activePinId="fullAddress"
+              onPinLocation={(_pinId, address, coords) => {
+                setAddressCoords(coords);
+                onScheduleChange({ fullAddress: address });
+              }}
+              cityHint={customer.city}
+              heightClassName="h-56 sm:h-64"
+            />
           </div>
         </div>
 

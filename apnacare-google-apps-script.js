@@ -3099,7 +3099,7 @@ function sendCallbackAlertEmail(p) {
       to: em,
       subject: "📞 [Callback Request] " + name + " (" + phone + ") — " + service,
       htmlBody: html,
-      name: "ApnaCare Quick Enquiries",
+      name: "LifeSakhi Quick Enquiries",
       replyTo: EMAIL_CONFIG.replyTo
     });
   });
@@ -3138,7 +3138,7 @@ function sendContactAlertEmail(p) {
       to: em,
       subject: "✉️ [Contact Form] " + subject + " — " + name + " (" + city + ")",
       htmlBody: html,
-      name: "ApnaCare Contact Desk",
+      name: "LifeSakhi Contact Desk",
       replyTo: p.email || EMAIL_CONFIG.replyTo
     });
   });
@@ -3180,7 +3180,7 @@ function sendPartnerAlertEmail(p) {
       to: em,
       subject: "🤝 [Ecosystem Partner] " + org + " (" + type + ") — " + contact,
       htmlBody: html,
-      name: "ApnaCare Partnerships",
+      name: "LifeSakhi Partnerships",
       replyTo: p.email || EMAIL_CONFIG.replyTo
     });
   });
@@ -3201,7 +3201,7 @@ function sendSOSAlertEmail(p) {
     '    <p style="margin:0;color:#fee2e2;font-size:12px;">' + escapeHtml(p.received_at) + '</p>',
     '  </div>',
     '  <div style="padding:18px;">',
-    '    <p style="font-weight:bold;color:#b91c1c;">A care emergency or simulation alert was triggered on the ApnaCare platform.</p>',
+    '    <p style="font-weight:bold;color:#b91c1c;">A care emergency or simulation alert was triggered on the LifeSakhi platform.</p>',
     '    <table width="100%" style="border-collapse:collapse;">',
     makeRow("alert_id", id, true),
     makeRow("alert_type", type, true),
@@ -3218,7 +3218,7 @@ function sendSOSAlertEmail(p) {
       to: em,
       subject: "🚨 [EMERGENCY SOS ALERT] " + type + " — " + id,
       htmlBody: html,
-      name: "ApnaCare Command Center",
+      name: "LifeSakhi Command Center",
       replyTo: EMAIL_CONFIG.replyTo
     });
   });
@@ -3271,7 +3271,7 @@ function sendAttendantApplicationAlertEmail(p) {
       to: em,
       subject: "🩺 [Career Application] " + name + " — " + role + " (" + city + ")",
       htmlBody: html,
-      name: "ApnaCare Recruitment Desk",
+      name: "LifeSakhi Recruitment Desk",
       replyTo: p.email || EMAIL_CONFIG.replyTo
     });
   });
@@ -3319,7 +3319,7 @@ function sendYouTubeInquiryAlertEmail(item) {
       to: em,
       subject: "🎥 [YouTube Lead] " + author + " on \"" + (video.length > 40 ? video.substring(0, 37) + "..." : video) + "\"",
       htmlBody: html,
-      name: "ApnaCare YouTube Desk",
+      name: "LifeSakhi YouTube Desk",
       replyTo: EMAIL_CONFIG.replyTo
     });
   });
@@ -3374,7 +3374,7 @@ function sendLinkedInLeadAlertEmail(item) {
       to: em,
       subject: "💼 [LinkedIn Lead] " + name + " (" + city + ") — " + service,
       htmlBody: html,
-      name: "ApnaCare LinkedIn Desk",
+      name: "LifeSakhi LinkedIn Desk",
       replyTo: EMAIL_CONFIG.replyTo
     });
   });
@@ -3574,7 +3574,7 @@ function sendPeriodicExecutiveDigest(intervalName) {
     '<div style="max-width:620px;margin:0 auto;font-family:sans-serif;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">',
     '  <div style="background:linear-gradient(135deg,' + themeColor + ' 0%,#064e3b 100%);padding:26px;color:#fff;">',
     '    <span style="background:rgba(255,255,255,0.2);color:#fff;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:bold;">' + intervalName.toUpperCase() + ' CARE INTELLIGENCE</span>',
-    '    <h2 style="margin:10px 0 2px 0;font-size:22px;">ApnaCare Executive Digest — ' + period + '</h2>',
+    '    <h2 style="margin:10px 0 2px 0;font-size:22px;">LifeSakhi Executive Digest — ' + period + '</h2>',
     '  </div>',
     '  <div style="padding:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">',
     '    <div style="background:#f8fafc;padding:12px;border-radius:8px;text-align:center;"><div style="font-size:10px;color:#64748b;">VISITORS</div><div style="font-size:18px;font-weight:bold;color:#0f172a;">' + visitors + '</div></div>',
@@ -3591,7 +3591,7 @@ function sendPeriodicExecutiveDigest(intervalName) {
     '      <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:8px 0;color:#64748b;">💬 Chatbot Conversations:</td><td style="text-align:right;font-weight:bold;">' + chatbots + '</td></tr>',
     '      <tr><td style="padding:8px 0;color:#64748b;">📊 Telemetry Events Logged:</td><td style="text-align:right;font-weight:bold;">' + events + '</td></tr>',
     '    </table>',
-    '    <div style="text-align:center;margin-top:20px;"><a href="' + ss.getUrl() + '" target="_blank" style="background:#064e3b;color:#ffffff;text-decoration:none;padding:10px 24px;border-radius:6px;font-weight:bold;display:inline-block;">Open ApnaCare Database Sheet &rarr;</a></div>',
+    '    <div style="text-align:center;margin-top:20px;"><a href="' + ss.getUrl() + '" target="_blank" style="background:#064e3b;color:#ffffff;text-decoration:none;padding:10px 24px;border-radius:6px;font-weight:bold;display:inline-block;">Open LifeSakhi Database Sheet &rarr;</a></div>',
     '  </div>',
     '</div>'
   ].join('');

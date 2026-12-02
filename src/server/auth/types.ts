@@ -1,4 +1,4 @@
-export type Role = "user" | "attendant" | "admin";
+export type Role = "user" | "attendant" | "admin" | "partner_admin" | "partner_member";
 
 export type AccountStatus = "active" | "inactive" | "pending_approval" | "suspended";
 
@@ -100,15 +100,15 @@ export interface CareTimelineEvent {
   event_id: string;
   booking_id: string;
   event_type:
-    | "request_submitted"
-    | "under_review"
-    | "saha_allocated"
-    | "saha_accepted"
-    | "service_started"
-    | "vitals_recorded"
-    | "service_completed"
-    | "cancellation_requested"
-    | "cancelled";
+  | "request_submitted"
+  | "under_review"
+  | "saha_allocated"
+  | "saha_accepted"
+  | "service_started"
+  | "vitals_recorded"
+  | "service_completed"
+  | "cancellation_requested"
+  | "cancelled";
   title: string;
   description: string;
   actor: "family" | "saha" | "admin" | "system";

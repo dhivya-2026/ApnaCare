@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
-import { Users, HeartHandshake, ShieldCheck, ArrowRight, UserPlus, LogIn, Sparkle } from "lucide-react";
+import { Users, HeartHandshake, ShieldCheck, Building2, ArrowRight, UserPlus, LogIn, Sparkle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { seo } from "@/lib/seo";
 
@@ -34,8 +34,8 @@ function LoginPage() {
           </p>
         </div>
 
-        {/* 3 Distinct Role Cards Grid */}
-        <div className="grid gap-8 md:grid-cols-3">
+        {/* 4 Distinct Role Cards Grid */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {/* Card 1: Customer / User */}
           <div className="card-soft p-7 flex flex-col justify-between border-border/80 hover:border-primary/50 hover:shadow-lift transition-all duration-300">
             <div className="space-y-5">
@@ -144,6 +144,39 @@ function LoginPage() {
               <p className="text-[11px] text-center text-muted-foreground">
                 Authorized credentials only. No public registration.
               </p>
+            </div>
+          </div>
+
+          {/* Card 4: Partner Portal */}
+          <div className="card-soft p-7 flex flex-col justify-between border-border/80 hover:border-primary/50 hover:shadow-lift transition-all duration-300">
+            <div className="space-y-5">
+              <div className="size-14 rounded-2xl bg-sky-500/10 text-sky-700 grid place-items-center">
+                <Building2 className="size-7" />
+              </div>
+              <div className="space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                  NGOs, Hospitals &amp; Institutions
+                </span>
+                <h2 className="text-2xl font-display font-semibold text-foreground">Partner Portal</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Submit candidate and care referrals, manage MoUs, and track collaborative impact.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-border space-y-3">
+              <Button asChild variant="default" className="w-full justify-between font-semibold bg-sky-700 hover:bg-sky-800 text-white">
+                <Link to="/login/partner">
+                  <span>Partner Login</span>
+                  <LogIn className="size-4" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full justify-between font-medium">
+                <Link to="/register/partner">
+                  <span>Register Organisation</span>
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
             </div>
           </div>
         </div>

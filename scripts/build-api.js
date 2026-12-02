@@ -12,6 +12,8 @@ mkdirSync("api/auth", { recursive: true });
 mkdirSync("api/user", { recursive: true });
 mkdirSync("api/saha", { recursive: true });
 mkdirSync("api/admin", { recursive: true });
+mkdirSync("api/partner", { recursive: true });
+mkdirSync("api/payments", { recursive: true });
 
 const targets = [
   { in: "src/server/reports/routes/send.ts", out: "api/reports/send.js" },
@@ -23,6 +25,8 @@ const targets = [
   { in: "src/server/auth/entry/user-fn.ts", out: "api/user/[action].js" },
   { in: "src/server/auth/entry/saha-fn.ts", out: "api/saha/[action].js" },
   { in: "src/server/auth/entry/admin-fn.ts", out: "api/admin/[action].js" },
+  { in: "src/server/auth/entry/partner-fn.ts", out: "api/partner/[action].js" },
+  { in: "src/server/auth/entry/payment-fn.ts", out: "api/payments/[action].js" },
 ];
 
 for (const target of targets) {
