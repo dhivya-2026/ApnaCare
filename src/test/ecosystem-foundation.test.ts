@@ -10,6 +10,13 @@ import {
   buildGoogleMapsPinUrl,
   getDefaultCityCoords,
 } from "../lib/location";
+import {
+  getCustomerAppUrl,
+  getSahaAppUrl,
+  getAdminAppUrl,
+  getPartnerAppUrl,
+  getCustomerBookingHandoffUrl,
+} from "../lib/ecosystemApps";
 
 describe("LifeSakhi Ecosystem — RBAC & 8-Role Authorization", () => {
   it("normalizes legacy and canonical roles accurately", () => {
@@ -167,5 +174,15 @@ describe("LifeSakhi Ecosystem — Payment Idempotency & Signature Security", () 
     const blr = getDefaultCityCoords("Bengaluru");
     expect(buildOsmEmbedUrl(blr.lat, blr.lng)).toContain("openstreetmap.org/export/embed.html");
     expect(buildGoogleMapsPinUrl(blr.lat, blr.lng)).toContain("google.com/maps/search/?api=1&query=");
+  });
+
+  it("builds standalone Vercel app URLs and preserves booking context on customer handoff", () => {
+    expect(getCustomerAppUrl("/login")).toBe("https://lifesakhi-customer.vercel.app/login");
+    expect(getSahaAppUrl("/login")).toBe("https://lifesakhi-saha.vercel.app/login");
+    expect(getAdminAppUrl("/login")).toBe("https://lifesakhi-admin.vercel.app/login");
+    expect(getPartnerAppUrl("/login")).toBe("https://lifesakhi-partner.vercel.app/login");
+    expect(getCustomerBookingHandoffUrl("elderly-care", "Bengaluru")).toBe(
+      "https://lifesakhi-customer.vercel.app/login?next=%2Fbooking%3Fservice%3Delderly-care%26city%3DBengaluru"
+    );
   });
 });

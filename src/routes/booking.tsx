@@ -57,6 +57,7 @@ import {
   type CityAvailabilityConfig,
 } from "@/data/bookingPricingAndCities";
 import { SITE, formatINR } from "@/data/site";
+import { getCustomerAppUrl, getCustomerBookingHandoffUrl } from "@/lib/ecosystemApps";
 import { findPromo, getSavedPromo, savePromo } from "@/lib/promo";
 import { track, submitLeadWithReliability } from "@/lib/analytics";
 import { getSavedCustomer, saveCustomer } from "@/lib/unifiedBookingEngine";
@@ -499,7 +500,7 @@ function UniversalBookingPage() {
 
           <div className="flex flex-wrap gap-3">
             <Button asChild className="flex-1 rounded-full">
-              <Link to="/dashboard/user">View in Family Dashboard</Link>
+              <a href={getCustomerAppUrl("/dashboard")}>Open LifeSakhi Customer Portal</a>
             </Button>
             <Button asChild variant="outline" className="flex-1 rounded-full">
               <Link to="/">Back to Homepage</Link>
@@ -519,6 +520,23 @@ function UniversalBookingPage() {
       />
 
       <section className="container-page max-w-5xl py-10 space-y-6">
+        {/* Authenticated Customer App Handoff Banner */}
+        <div className="rounded-2xl border border-primary/25 bg-primary-soft/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-primary">
+              LifeSakhi Customer Account
+            </p>
+            <p className="text-xs sm:text-sm text-foreground">
+              Sign in to the <strong>LifeSakhi Customer App</strong> to save beneficiaries, track Saha arrival live, and manage invoices.
+            </p>
+          </div>
+          <Button asChild size="sm" variant="warm" className="rounded-full shrink-0">
+            <a href={getCustomerBookingHandoffUrl(activeOffering.slug, customer.city)}>
+              Sign In &amp; Book in Customer App &rarr;
+            </a>
+          </Button>
+        </div>
+
         {/* Progress Bar */}
         <nav aria-label="Booking progress" className="flex flex-wrap items-center gap-2">
           {STEPS.map((label, idx) => {

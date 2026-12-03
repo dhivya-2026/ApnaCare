@@ -1,42 +1,45 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useAuth } from "@/hooks/useAuth";
+import { createFileRoute } from "@tanstack/react-router";
 import { Users, HeartHandshake, ShieldCheck, Building2, ArrowRight, UserPlus, LogIn, Sparkle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { seo } from "@/lib/seo";
+import {
+  getCustomerAppUrl,
+  getSahaAppUrl,
+  getAdminAppUrl,
+  getPartnerAppUrl,
+} from "@/lib/ecosystemApps";
 
 export const Route = createFileRoute("/login/")({
   head: () =>
     seo(
       "Welcome to LifeSakhi — Unified Authentication Portal",
-      "Sign in to your LifeSakhi account. Access dedicated portals for families, Saha care attendants, and administrative operations.",
+      "Sign in to your LifeSakhi account. Access dedicated standalone portals for families, Saha care attendants, administrators, and ecosystem partners.",
       { canonical: "https://apna-care.vercel.app/login" }
     ),
   component: LoginPage,
 });
 
 function LoginPage() {
-  const { loginAsDemo } = useAuth();
-  const navigate = useNavigate();
   return (
     <div className="relative overflow-hidden bg-background py-16 md:py-24">
-      <div className="container-page max-w-5xl mx-auto space-y-12">
+      <div className="container-page max-w-6xl mx-auto space-y-12">
         {/* Portal Header */}
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-soft/80 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
             <Sparkle className="size-3.5 fill-primary" />
-            ACCESS YOUR PORTAL
+            ACCESS YOUR LIFESAKHI PORTAL
           </div>
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-semibold text-foreground tracking-tight">
             Welcome to LifeSakhi
           </h1>
           <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
-            Your care journey starts here. Sign in to access your personalized LifeSakhi account.
+            Choose your dedicated LifeSakhi application below. All portals share one secure central identity.
           </p>
         </div>
 
-        {/* 4 Distinct Role Cards Grid */}
+        {/* 4 Distinct Standalone Application Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {/* Card 1: Customer / User */}
+          {/* Card 1: Customer Application */}
           <div className="card-soft p-7 flex flex-col justify-between border-border/80 hover:border-primary/50 hover:shadow-lift transition-all duration-300">
             <div className="space-y-5">
               <div className="size-14 rounded-2xl bg-primary-soft text-primary grid place-items-center">
@@ -44,37 +47,32 @@ function LoginPage() {
               </div>
               <div className="space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                  For Families & Care Seekers
+                  For Families &amp; Care Seekers
                 </span>
-                <h2 className="text-2xl font-display font-semibold text-foreground">User Login</h2>
+                <h2 className="text-2xl font-display font-semibold text-foreground">Customer App</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Access your bookings, manage your care requirements, and stay connected with your assigned care team.
+                  Book care services, manage family beneficiaries, track assigned Sahas, and view invoices.
                 </p>
               </div>
             </div>
 
             <div className="mt-8 pt-6 border-t border-border space-y-3">
               <Button asChild variant="warm" className="w-full justify-between font-semibold shadow-soft">
-                <Link to="/login/user">
-                  <span>Login</span>
+                <a href={getCustomerAppUrl("/login")}>
+                  <span>Customer Login</span>
                   <LogIn className="size-4" />
-                </Link>
+                </a>
               </Button>
               <Button asChild variant="outline" className="w-full justify-between font-medium">
-                <Link to="/register/user">
+                <a href={getCustomerAppUrl("/register")}>
                   <span>Create Account</span>
                   <UserPlus className="size-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" className="w-full text-xs font-semibold text-primary hover:bg-primary-soft/60 py-2 h-auto rounded-xl border border-primary/20">
-                <Link to="/login/user" search={{ demo: true } as any}>
-                  <span>✨ Try User Demo Account &rarr;</span>
-                </Link>
+                </a>
               </Button>
             </div>
           </div>
 
-          {/* Card 2: Attendant / Saha */}
+          {/* Card 2: Saha Attendant Application */}
           <div className="card-soft p-7 flex flex-col justify-between border-border/80 hover:border-primary/50 hover:shadow-lift transition-all duration-300">
             <div className="space-y-5">
               <div className="size-14 rounded-2xl bg-emerald-500/10 text-emerald-600 grid place-items-center">
@@ -84,35 +82,30 @@ function LoginPage() {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
                   For Verified Caregivers
                 </span>
-                <h2 className="text-2xl font-display font-semibold text-foreground">Saha Login</h2>
+                <h2 className="text-2xl font-display font-semibold text-foreground">Saha App</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Manage your availability, view assignments, update attendance, and manage your professional profile.
+                  Manage availability, accept duty assignments, record GPS shift attendance, and track payouts.
                 </p>
               </div>
             </div>
 
             <div className="mt-8 pt-6 border-t border-border space-y-3">
               <Button asChild variant="default" className="w-full justify-between font-semibold shadow-soft bg-emerald-700 hover:bg-emerald-800 text-white">
-                <Link to="/login/attendant">
-                  <span>Login</span>
+                <a href={getSahaAppUrl("/login")}>
+                  <span>Saha Login</span>
                   <LogIn className="size-4" />
-                </Link>
+                </a>
               </Button>
               <Button asChild variant="outline" className="w-full justify-between font-medium">
-                <Link to="/register/attendant">
+                <a href={getSahaAppUrl("/register")}>
                   <span>Register as Saha</span>
                   <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" className="w-full text-xs font-semibold text-emerald-700 hover:bg-emerald-500/10 py-2 h-auto rounded-xl border border-emerald-500/20">
-                <Link to="/login/attendant" search={{ demo: true } as any}>
-                  <span>✨ Try Saha Demo Account &rarr;</span>
-                </Link>
+                </a>
               </Button>
             </div>
           </div>
 
-          {/* Card 3: Super Admin */}
+          {/* Card 3: Admin Command Centre */}
           <div className="card-soft p-7 flex flex-col justify-between border-border/80 hover:border-primary/50 hover:shadow-lift transition-all duration-300">
             <div className="space-y-5">
               <div className="size-14 rounded-2xl bg-amber-500/10 text-amber-600 grid place-items-center">
@@ -120,29 +113,24 @@ function LoginPage() {
               </div>
               <div className="space-y-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                  Operations & Oversight
+                  Operations &amp; Oversight
                 </span>
-                <h2 className="text-2xl font-display font-semibold text-foreground">Admin Login</h2>
+                <h2 className="text-2xl font-display font-semibold text-foreground">Admin App</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Access LifeSakhi's operational dashboard to manage users, attendants, assignments, and bookings.
+                  Central command centre for booking allocation, Saha verification, finance, and audit governance.
                 </p>
               </div>
             </div>
 
             <div className="mt-8 pt-6 border-t border-border space-y-3">
               <Button asChild variant="outline" className="w-full justify-between font-semibold border-amber-600/30 text-amber-900 dark:text-amber-300 hover:bg-amber-500/10">
-                <Link to="/login/admin">
+                <a href={getAdminAppUrl("/login")}>
                   <span>Admin Login</span>
                   <LogIn className="size-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" className="w-full text-xs font-semibold text-amber-700 hover:bg-amber-500/10 py-2 h-auto rounded-xl border border-amber-600/20">
-                <Link to="/login/admin" search={{ demo: true } as any}>
-                  <span>✨ Try Admin Demo Console &rarr;</span>
-                </Link>
+                </a>
               </Button>
               <p className="text-[11px] text-center text-muted-foreground">
-                Authorized credentials only. No public registration.
+                Provisioned administrative roles only. No self-registration.
               </p>
             </div>
           </div>
@@ -166,16 +154,16 @@ function LoginPage() {
 
             <div className="mt-8 pt-6 border-t border-border space-y-3">
               <Button asChild variant="default" className="w-full justify-between font-semibold bg-sky-700 hover:bg-sky-800 text-white">
-                <Link to="/login/partner">
+                <a href={getPartnerAppUrl("/login")}>
                   <span>Partner Login</span>
                   <LogIn className="size-4" />
-                </Link>
+                </a>
               </Button>
               <Button asChild variant="outline" className="w-full justify-between font-medium">
-                <Link to="/register/partner">
+                <a href={getPartnerAppUrl("/register")}>
                   <span>Register Organisation</span>
                   <ArrowRight className="size-4" />
-                </Link>
+                </a>
               </Button>
             </div>
           </div>
@@ -183,7 +171,7 @@ function LoginPage() {
 
         {/* Security & Reassurance note */}
         <div className="rounded-2xl bg-secondary/40 p-4 border border-border/60 text-center max-w-xl mx-auto text-xs text-muted-foreground">
-          Protected by role-based session authorization and 256-bit encrypted authentication.
+          Protected by central Supabase authentication, role-based access control, and strict Row Level Security.
         </div>
       </div>
     </div>
