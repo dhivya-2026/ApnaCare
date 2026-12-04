@@ -531,7 +531,7 @@ function UniversalBookingPage() {
             </p>
           </div>
           <Button asChild size="sm" variant="warm" className="rounded-full shrink-0">
-            <a href={getCustomerBookingHandoffUrl(activeOffering.slug, customer.city)}>
+            <a href={getCustomerBookingHandoffUrl(activeOffering?.slug, customer.city)}>
               Sign In &amp; Book in Customer App &rarr;
             </a>
           </Button>

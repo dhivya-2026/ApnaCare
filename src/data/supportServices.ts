@@ -1212,8 +1212,17 @@ export function getSupportServiceByCanonical(slug: string): SupportServiceDef | 
   return SUPPORT_SERVICES.find((s) => s.canonicalSlug === slug);
 }
 
+const LEGACY_SERVICE_ALIASES: Record<string, string> = {
+  "hospital-attendant": "hospital-attendants",
+  "clinical-nursing": "nursing-services",
+  "bedridden-care": "home-personal-care",
+};
+
 /** Returns the canonical slug when the slug is an alias, otherwise undefined. */
 export function getAliasRedirect(slug: string): string | undefined {
+  if (LEGACY_SERVICE_ALIASES[slug]) {
+    return LEGACY_SERVICE_ALIASES[slug];
+  }
   const s = SUPPORT_SERVICES.find((x) => x.routeSlug === slug && x.routeSlug !== x.canonicalSlug);
   return s && s.path.startsWith("/services/") ? s.canonicalSlug : undefined;
 }

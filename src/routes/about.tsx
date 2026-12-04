@@ -177,7 +177,7 @@ export const WHAT_WE_DO = [
     outcomes: ["Round-the-clock bedside comfort", "Assistance during post-op convalescence", "Real-time updates to family coordinators"],
     image: hero2,
     alt: "Dedicated bedside attendant assisting a recovering patient in a hospital room",
-    href: "/services/hospital-attendant",
+    href: "/services/hospital-attendants",
   },
   {
     id: "clinical-nursing",
@@ -187,7 +187,7 @@ export const WHAT_WE_DO = [
     outcomes: ["Licensed GNM and B.Sc nurses", "Strict clinical infection protocols", "Doctor-directed care chart maintenance"],
     image: nursingCare,
     alt: "Licensed nurse professionally preparing medical care routines",
-    href: "/services/clinical-nursing",
+    href: "/services/nursing-services",
   },
   {
     id: "post-natal",
@@ -207,7 +207,7 @@ export const WHAT_WE_DO = [
     outcomes: ["Assisted travel to hospital visits", "Scheduled respite relief for families", "Dedicated coordinator phone desk"],
     image: hero6,
     alt: "Attendant providing supportive accompaniment and gentle assistance",
-    href: "/services/bedridden-care",
+    href: "/services/home-personal-care",
   },
 ];
 
