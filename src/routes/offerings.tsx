@@ -378,6 +378,7 @@ function OfferingsPage() {
 
       {/* ─── 3. WOMEN & CHILD DEVELOPMENT ───────────────────────────────────────── */}
       <section id="women-child" className="section-spacing scroll-mt-20">
+        <span id="women-child-development" className="sr-only" />
         <div className="container-page space-y-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
@@ -454,6 +455,7 @@ function OfferingsPage() {
 
       {/* ─── 4. PARTNERSHIP SOLUTIONS ───────────────────────────────────────────── */}
       <section id="partnerships" className="border-t border-border bg-card section-spacing scroll-mt-20">
+        <span id="partnership-solutions" className="sr-only" />
         <div className="container-page space-y-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">

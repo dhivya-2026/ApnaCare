@@ -58,6 +58,7 @@ import {
 } from "@/data/bookingPricingAndCities";
 import { SITE, formatINR } from "@/data/site";
 import { getCustomerAppUrl, getCustomerBookingHandoffUrl } from "@/lib/ecosystemApps";
+import { getSupabaseBrowserClient } from "@/lib/supabaseBrowser";
 import { findPromo, getSavedPromo, savePromo } from "@/lib/promo";
 import { track, submitLeadWithReliability } from "@/lib/analytics";
 import { getSavedCustomer, saveCustomer } from "@/lib/unifiedBookingEngine";
@@ -190,6 +191,7 @@ function UniversalBookingPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [bizModalOpen, setBizModalOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [idempotencyToken] = useState(
     () => `IDEMP-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6)}`
   );
@@ -218,6 +220,13 @@ function UniversalBookingPage() {
       setPromoInput(p);
       const matched = findPromo(p);
       if (matched) setPromoCode(matched.code);
+    }
+
+    const sb = getSupabaseBrowserClient();
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => {
+        setIsAuthenticated(Boolean(data.session?.user));
+      }).catch(() => {});
     }
   }, []);
 
@@ -335,10 +344,6 @@ function UniversalBookingPage() {
     }
     if (submitting || !activeOffering) return;
 
-    setSubmitting(true);
-    setSubmitError(null);
-    const ref = `LS-${Date.now().toString(36).toUpperCase().slice(-6)}`;
-
     saveCustomer({
       name: customer.name,
       phone: customer.mobile,
@@ -347,6 +352,22 @@ function UniversalBookingPage() {
       relationship: customer.relationship,
       fullAddress: schedule.fullAddress,
     });
+
+    // Mandatory authentication before final booking submission (preserves selected service & city)
+    const sb = getSupabaseBrowserClient();
+    const sessionRes = sb ? await sb.auth.getSession() : { data: { session: null } };
+    if (!sessionRes.data.session?.user) {
+      const params = new URLSearchParams();
+      params.set("intent", "booking");
+      params.set("service", activeOffering.slug);
+      if (customer.city) params.set("city", customer.city);
+      window.location.href = `/get-started?${params.toString()}`;
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError(null);
+    const ref = `LS-${Date.now().toString(36).toUpperCase().slice(-6)}`;
 
     const visibleAnswers: Record<string, unknown> = {};
     for (const q of activeOffering.questions) {
@@ -948,8 +969,16 @@ function UniversalBookingPage() {
                   onClick={handleSubmit}
                   className="rounded-full font-semibold"
                 >
-                  {submitting ? "Submitting..." : "Submit Request"}
-                  <CheckCircle2 className="size-4 ml-1" />
+                  {submitting
+                    ? "Submitting..."
+                    : isAuthenticated
+                    ? "Submit Request"
+                    : "Sign In to Complete Booking"}
+                  {isAuthenticated ? (
+                    <CheckCircle2 className="size-4 ml-1" />
+                  ) : (
+                    <ArrowRight className="size-4 ml-1" />
+                  )}
                 </Button>
               )}
             </div>

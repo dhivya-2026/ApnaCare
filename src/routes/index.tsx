@@ -37,6 +37,7 @@ import { UniversalCareConfigurator } from "@/components/site/UniversalCareConfig
 import { SupportDivisionsSection } from "@/components/site/SupportDivisionsSection";
 import { BusinessEnquiryModal } from "@/components/site/BusinessEnquiryModal";
 import { TechEnquiryModal } from "@/components/site/TechEnquiryModal";
+import { EcosystemAppsCards } from "@/components/site/EcosystemAppsCards";
 import {
   SITE,
   SERVICES,
@@ -82,48 +83,113 @@ const FAQS = [
 
 const JOURNEYS = [
   {
-    id: "need-care",
-    badge: "For Families & Individuals",
-    title: "I Need Care",
+    id: "need-support",
+    badge: "Customer App Entry",
+    title: "I am looking for support",
     description:
-      "Compassionate in-home elderly companionship, 24/7 hospital bedside assistance, registered nursing, and postnatal newborn care.",
-    ctaLabel: "Find Care Support",
-    ctaTo: "/booking",
+      "Verified in-home elderly companionship, 24/7 hospital bedside assistance, registered nursing, postnatal care, and assisted travel.",
+    ctaLabel: "Find Support",
+    ctaTo: "/get-started?intent=booking",
     icon: Heart,
     accent: "bg-terracotta/10 text-terracotta border-terracotta/20",
   },
   {
-    id: "need-tech",
-    badge: "Smart Healthcare Solutions",
-    title: "I Need Technology Solutions",
+    id: "join-saha",
+    badge: "Saha App Entry",
+    title: "I want to join as a Saha",
     description:
-      "Continuous Remote Patient Monitoring, privacy-safe ambient home sensors, wearable SOS bands, and predictive health analytics.",
+      "Receive structured caregiving training, police-verified certification, fair transparent income, and dignified healthcare careers.",
+    ctaLabel: "Apply as a Saha",
+    ctaTo: "/get-started?app=saha",
+    icon: Users,
+    accent: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20",
+  },
+  {
+    id: "represent-org",
+    badge: "Partner App Entry",
+    title: "I represent an organisation",
+    description:
+      "Hospitals, NGOs, SHG federations, and enterprises partnering on ward staffing, referrals, and institutional wellbeing.",
+    ctaLabel: "Partner Portal",
+    ctaTo: "/get-started?app=partner",
+    icon: Building2,
+    accent: "bg-sky-500/10 text-sky-700 border-sky-500/20",
+  },
+  {
+    id: "explore-tech",
+    badge: "Assisted Living Tech",
+    title: "I am exploring technology solutions",
+    description:
+      "Remote Patient Monitoring, privacy-safe smart-home sensors, wearable SOS bands, and telehealth tools for safer independent living.",
     ctaLabel: "Explore Technology",
-    ctaTo: "/offerings#technology",
+    ctaTo: "/offerings/assisted-living-technology",
     icon: Cpu,
     accent: "bg-plum/10 text-plum border-plum/20",
   },
   {
     id: "collaborate",
-    badge: "NGOs, Hospitals & Institutions",
-    title: "I Want to Collaborate",
+    badge: "Community & Outreach",
+    title: "I want to collaborate with LifeSakhi",
     description:
-      "Partner with LifeSakhi on women Self-Help Group livelihoods, hospital ward attendant staffing, or community child protection.",
-    ctaLabel: "Partner With Us",
-    ctaTo: "/ecosystem-partners",
-    icon: Building2,
+      "Join women and child development programmes, community health literacy drives, volunteering, and local SHG initiatives.",
+    ctaLabel: "Get Involved",
+    ctaTo: "/get-involved",
+    icon: HeartHandshake,
     accent: "bg-primary/10 text-primary border-primary/20",
   },
+];
+
+const OFFERING_CATEGORIES = [
   {
-    id: "join-careers",
-    badge: "Dignified Care Careers",
-    title: "I Want to Join LifeSakhi",
-    description:
-      "Receive structured caregiving training, police-verified certification, fair transparent income, and respected healthcare careers as a Saha companion.",
-    ctaLabel: "Become a Saha",
-    ctaTo: "/become-an-attendant",
+    title: "Care & Assistance",
+    desc: "Verified Saha companions, hospital bedside vigils, licensed GNM/B.Sc nursing, postnatal care, and assisted travel.",
+    to: "/offerings#care-assistance",
+    cta: "Explore Care",
+    icon: Heart,
+  },
+  {
+    title: "Technology Solutions",
+    desc: "Remote Patient Monitoring, ambient home sensors, wearable SOS bands, and connected care platforms.",
+    to: "/offerings/assisted-living-technology",
+    cta: "Explore Tech",
+    icon: Cpu,
+  },
+  {
+    title: "Women & Child Development",
+    desc: "Women SHG vocational livelihoods, maternal wellbeing, and foundational child safety initiatives.",
+    to: "/offerings#women-child-development",
+    cta: "Explore Programmes",
     icon: Users,
-    accent: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+  },
+  {
+    title: "Partnership Solutions",
+    desc: "Hospital ward staffing, NGO alliances, CSR programmes, and institutional care collaborations.",
+    to: "/offerings#partnership-solutions",
+    cta: "Discuss Partnership",
+    icon: Building2,
+  },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: "01",
+    title: "Discover by Life Stage or Offering",
+    desc: "Explore care assistance, health technology, or community programmes tailored to your family's exact stage of life.",
+  },
+  {
+    step: "02",
+    title: "Sign In Once via Get Started",
+    desc: "One central LifeSakhi identity routes you automatically to the Customer, Saha, Partner, or Admin application.",
+  },
+  {
+    step: "03",
+    title: "Verified Matching & Coordination",
+    desc: "Regional South India care desks verify requirements, assign police-vetted Sahas or licensed nurses, and share profiles.",
+  },
+  {
+    step: "04",
+    title: "Continuous Oversight & Continuity",
+    desc: "Track shifts, family updates, GST invoices, and 24/7 coordinator backup inside your dedicated LifeSakhi app.",
   },
 ];
 
@@ -258,13 +324,13 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
             {JOURNEYS.map((j) => {
               const Icon = j.icon;
               return (
                 <div
                   key={j.id}
-                  className="flex flex-col justify-between rounded-3xl border border-border bg-background p-6 shadow-xs hover:border-primary/40 hover:shadow-md transition-all group"
+                  className="flex flex-col justify-between rounded-3xl border border-border bg-background p-5 shadow-xs hover:border-primary/40 hover:shadow-md transition-all group"
                 >
                   <div>
                     <span
@@ -273,7 +339,7 @@ export function HomePage() {
                       <Icon className="size-3.5" />
                       {j.badge}
                     </span>
-                    <h3 className="mt-4 font-display text-xl font-semibold text-foreground group-hover:text-primary transition-colors">
+                    <h3 className="mt-4 font-display text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
                       {j.title}
                     </h3>
                     <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -281,12 +347,12 @@ export function HomePage() {
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-border">
+                  <div className="mt-5 pt-4 border-t border-border">
                     <Button asChild size="sm" variant="outline" className="w-full rounded-full text-xs font-semibold group-hover:border-primary group-hover:text-primary">
-                      <Link to={j.ctaTo as any}>
+                      <a href={j.ctaTo}>
                         <span>{j.ctaLabel}</span>
                         <ArrowRight className="size-3.5 ml-1 transition-transform group-hover:translate-x-1" />
-                      </Link>
+                      </a>
                     </Button>
                   </div>
                 </div>
@@ -296,9 +362,37 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ─── 3. OUR OFFERINGS (CARE & TECHNOLOGY SHOWCASE) ─────────────────────── */}
+      {/* ─── 3. EXPLORE OUR OFFERINGS (4 CATEGORIES + CARE & TECH SHOWCASE) ────── */}
       <section id="offerings" className="section-spacing scroll-mt-20">
         <div className="container-page space-y-10">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {OFFERING_CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              return (
+                <a
+                  key={cat.title}
+                  href={cat.to}
+                  className="card-soft p-5 flex flex-col justify-between hover:border-primary/40 hover:shadow-lift transition-all group"
+                >
+                  <div>
+                    <span className="size-10 rounded-xl bg-primary-soft text-primary grid place-items-center">
+                      <Icon className="size-5" />
+                    </span>
+                    <h3 className="mt-3.5 font-display text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
+                      {cat.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
+                      {cat.desc}
+                    </p>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-primary">
+                    {cat.cta} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
               <span className="eyebrow">Comprehensive Capabilities</span>
@@ -507,6 +601,65 @@ export function HomePage() {
           </div>
 
           <LifeStagesJourney compact />
+        </div>
+      </section>
+
+      {/* ─── 5. HOW LIFESAKHI WORKS ────────────────────────────────────────────── */}
+      <section id="how-it-works" className="section-spacing border-t border-border bg-background scroll-mt-20">
+        <div className="container-page space-y-10">
+          <div className="max-w-2xl">
+            <span className="eyebrow">Simple, Guided Continuity</span>
+            <h2 className="mt-2 font-display text-fluid-section font-semibold text-foreground">
+              How LifeSakhi Works
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              From discovering support to ongoing care coordination, every step is transparent, verified, and connected through one ecosystem.
+            </p>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {HOW_IT_WORKS_STEPS.map((item) => (
+              <div
+                key={item.step}
+                className="relative rounded-3xl border border-border bg-card p-6 shadow-2xs"
+              >
+                <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground font-display text-sm font-bold">
+                  {item.step}
+                </span>
+                <h3 className="mt-4 font-display text-lg font-semibold text-foreground">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 6. OUR DIGITAL ECOSYSTEM (4 CONNECTED APPLICATIONS) ────────────────── */}
+      <section id="digital-ecosystem" className="section-spacing border-t border-border bg-card scroll-mt-20">
+        <div className="container-page space-y-10">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <span className="eyebrow">One Organisation · Four Specialised Portals</span>
+              <h2 className="mt-2 font-display text-fluid-section font-semibold text-foreground">
+                Our Connected Digital Ecosystem
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                LifeSakhi operates four purpose-built applications unified by one brand, one central login, and shared operational standards—so families, Sahas, partners, and coordinators always stay in sync.
+              </p>
+            </div>
+            <Button asChild variant="warm" className="rounded-full font-semibold">
+              <Link to="/get-started">
+                Open Central Get Started Hub
+                <ArrowRight className="size-4 ml-1.5" />
+              </Link>
+            </Button>
+          </div>
+
+          <EcosystemAppsCards compact />
         </div>
       </section>
 

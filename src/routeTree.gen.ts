@@ -19,6 +19,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as EcosystemPartnersRouteImport } from './routes/ecosystem-partners'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as GetInvolvedRouteImport } from './routes/get-involved'
+import { Route as GetStartedRouteImport } from './routes/get-started'
 import { Route as LifeStagesRouteImport } from './routes/life-stages'
 import { Route as OfferingsRouteImport } from './routes/offerings'
 import { Route as PillarsRouteImport } from './routes/pillars'
@@ -34,6 +35,7 @@ import { Route as DashboardPartnerRouteImport } from './routes/dashboard.partner
 import { Route as DashboardUserRouteImport } from './routes/dashboard.user'
 import { Route as KnowledgeHubIndexRouteImport } from './routes/knowledge-hub.index'
 import { Route as KnowledgeHubSlugRouteImport } from './routes/knowledge-hub.$slug'
+import { Route as LifeStagesStageRouteImport } from './routes/life-stages.$stage'
 import { Route as LoginIndexRouteImport } from './routes/login.index'
 import { Route as LoginAdminRouteImport } from './routes/login.admin'
 import { Route as LoginAttendantRouteImport } from './routes/login.attendant'
@@ -95,6 +97,11 @@ const FaqRoute = FaqRouteImport.update({
 const GetInvolvedRoute = GetInvolvedRouteImport.update({
   id: '/get-involved',
   path: '/get-involved',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GetStartedRoute = GetStartedRouteImport.update({
+  id: '/get-started',
+  path: '/get-started',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LifeStagesRoute = LifeStagesRouteImport.update({
@@ -172,6 +179,11 @@ const KnowledgeHubSlugRoute = KnowledgeHubSlugRouteImport.update({
   path: '/knowledge-hub/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LifeStagesStageRoute = LifeStagesStageRouteImport.update({
+  id: '/$stage',
+  path: '/$stage',
+  getParentRoute: () => LifeStagesRoute,
+} as any)
 const LoginIndexRoute = LoginIndexRouteImport.update({
   id: '/login/',
   path: '/login/',
@@ -245,7 +257,8 @@ export interface FileRoutesByFullPath {
   '/ecosystem-partners': typeof EcosystemPartnersRoute
   '/faq': typeof FaqRoute
   '/get-involved': typeof GetInvolvedRoute
-  '/life-stages': typeof LifeStagesRoute
+  '/get-started': typeof GetStartedRoute
+  '/life-stages': typeof LifeStagesRouteWithChildren
   '/offerings': typeof OfferingsRoute
   '/pillars': typeof PillarsRoute
   '/privacy': typeof PrivacyRoute
@@ -259,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/partner': typeof DashboardPartnerRoute
   '/dashboard/user': typeof DashboardUserRoute
   '/knowledge-hub/$slug': typeof KnowledgeHubSlugRoute
+  '/life-stages/$stage': typeof LifeStagesStageRoute
   '/login/admin': typeof LoginAdminRoute
   '/login/attendant': typeof LoginAttendantRoute
   '/login/partner': typeof LoginPartnerRoute
@@ -284,7 +298,8 @@ export interface FileRoutesByTo {
   '/ecosystem-partners': typeof EcosystemPartnersRoute
   '/faq': typeof FaqRoute
   '/get-involved': typeof GetInvolvedRoute
-  '/life-stages': typeof LifeStagesRoute
+  '/get-started': typeof GetStartedRoute
+  '/life-stages': typeof LifeStagesRouteWithChildren
   '/offerings': typeof OfferingsRoute
   '/pillars': typeof PillarsRoute
   '/privacy': typeof PrivacyRoute
@@ -298,6 +313,7 @@ export interface FileRoutesByTo {
   '/dashboard/partner': typeof DashboardPartnerRoute
   '/dashboard/user': typeof DashboardUserRoute
   '/knowledge-hub/$slug': typeof KnowledgeHubSlugRoute
+  '/life-stages/$stage': typeof LifeStagesStageRoute
   '/login/admin': typeof LoginAdminRoute
   '/login/attendant': typeof LoginAttendantRoute
   '/login/partner': typeof LoginPartnerRoute
@@ -324,7 +340,8 @@ export interface FileRoutesById {
   '/ecosystem-partners': typeof EcosystemPartnersRoute
   '/faq': typeof FaqRoute
   '/get-involved': typeof GetInvolvedRoute
-  '/life-stages': typeof LifeStagesRoute
+  '/get-started': typeof GetStartedRoute
+  '/life-stages': typeof LifeStagesRouteWithChildren
   '/offerings': typeof OfferingsRoute
   '/pillars': typeof PillarsRoute
   '/privacy': typeof PrivacyRoute
@@ -338,6 +355,7 @@ export interface FileRoutesById {
   '/dashboard/partner': typeof DashboardPartnerRoute
   '/dashboard/user': typeof DashboardUserRoute
   '/knowledge-hub/$slug': typeof KnowledgeHubSlugRoute
+  '/life-stages/$stage': typeof LifeStagesStageRoute
   '/login/admin': typeof LoginAdminRoute
   '/login/attendant': typeof LoginAttendantRoute
   '/login/partner': typeof LoginPartnerRoute
@@ -365,6 +383,7 @@ export interface FileRouteTypes {
     | '/ecosystem-partners'
     | '/faq'
     | '/get-involved'
+    | '/get-started'
     | '/life-stages'
     | '/offerings'
     | '/pillars'
@@ -379,6 +398,7 @@ export interface FileRouteTypes {
     | '/dashboard/partner'
     | '/dashboard/user'
     | '/knowledge-hub/$slug'
+    | '/life-stages/$stage'
     | '/login/admin'
     | '/login/attendant'
     | '/login/partner'
@@ -404,6 +424,7 @@ export interface FileRouteTypes {
     | '/ecosystem-partners'
     | '/faq'
     | '/get-involved'
+    | '/get-started'
     | '/life-stages'
     | '/offerings'
     | '/pillars'
@@ -418,6 +439,7 @@ export interface FileRouteTypes {
     | '/dashboard/partner'
     | '/dashboard/user'
     | '/knowledge-hub/$slug'
+    | '/life-stages/$stage'
     | '/login/admin'
     | '/login/attendant'
     | '/login/partner'
@@ -443,6 +465,7 @@ export interface FileRouteTypes {
     | '/ecosystem-partners'
     | '/faq'
     | '/get-involved'
+    | '/get-started'
     | '/life-stages'
     | '/offerings'
     | '/pillars'
@@ -457,6 +480,7 @@ export interface FileRouteTypes {
     | '/dashboard/partner'
     | '/dashboard/user'
     | '/knowledge-hub/$slug'
+    | '/life-stages/$stage'
     | '/login/admin'
     | '/login/attendant'
     | '/login/partner'
@@ -483,7 +507,8 @@ export interface RootRouteChildren {
   EcosystemPartnersRoute: typeof EcosystemPartnersRoute
   FaqRoute: typeof FaqRoute
   GetInvolvedRoute: typeof GetInvolvedRoute
-  LifeStagesRoute: typeof LifeStagesRoute
+  GetStartedRoute: typeof GetStartedRoute
+  LifeStagesRoute: typeof LifeStagesRouteWithChildren
   OfferingsRoute: typeof OfferingsRoute
   PillarsRoute: typeof PillarsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -581,6 +606,13 @@ declare module '@tanstack/react-router' {
       path: '/get-involved'
       fullPath: '/get-involved'
       preLoaderRoute: typeof GetInvolvedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/get-started': {
+      id: '/get-started'
+      path: '/get-started'
+      fullPath: '/get-started'
+      preLoaderRoute: typeof GetStartedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/life-stages': {
@@ -688,6 +720,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KnowledgeHubSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/life-stages/$stage': {
+      id: '/life-stages/$stage'
+      path: '/$stage'
+      fullPath: '/life-stages/$stage'
+      preLoaderRoute: typeof LifeStagesStageRouteImport
+      parentRoute: typeof LifeStagesRoute
+    }
     '/login/': {
       id: '/login/'
       path: '/login'
@@ -786,6 +825,18 @@ const CitiesRouteChildren: CitiesRouteChildren = {
 const CitiesRouteWithChildren =
   CitiesRoute._addFileChildren(CitiesRouteChildren)
 
+interface LifeStagesRouteChildren {
+  LifeStagesStageRoute: typeof LifeStagesStageRoute
+}
+
+const LifeStagesRouteChildren: LifeStagesRouteChildren = {
+  LifeStagesStageRoute: LifeStagesStageRoute,
+}
+
+const LifeStagesRouteWithChildren = LifeStagesRoute._addFileChildren(
+  LifeStagesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -797,7 +848,8 @@ const rootRouteChildren: RootRouteChildren = {
   EcosystemPartnersRoute: EcosystemPartnersRoute,
   FaqRoute: FaqRoute,
   GetInvolvedRoute: GetInvolvedRoute,
-  LifeStagesRoute: LifeStagesRoute,
+  GetStartedRoute: GetStartedRoute,
+  LifeStagesRoute: LifeStagesRouteWithChildren,
   OfferingsRoute: OfferingsRoute,
   PillarsRoute: PillarsRoute,
   PrivacyRoute: PrivacyRoute,

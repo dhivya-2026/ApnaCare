@@ -112,13 +112,20 @@ function LifeStagesPage() {
                   </p>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-border">
+                <div className="mt-5 pt-4 border-t border-border flex items-center justify-between gap-2">
                   <Link
-                    to={stage.ctaTo}
+                    to="/life-stages/$stage"
+                    params={{ stage: stage.id }}
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
                   >
-                    {stage.ctaLabel}
+                    Explore Stage Guide
                     <ArrowRight className="size-4" />
+                  </Link>
+                  <Link
+                    to={stage.ctaTo as any}
+                    className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    {stage.ctaLabel}
                   </Link>
                 </div>
               </article>

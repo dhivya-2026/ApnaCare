@@ -39,9 +39,11 @@ import {
   Compass,
   AlertCircle,
   Sparkle,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SITE, CITIES, buildWhatsAppUrl } from "@/data/site";
+import { ECOSYSTEM_APP_LIST, getAppUrl, isAppConfigured } from "@/lib/ecosystemApps";
 import { track, useAutoTelemetry } from "@/lib/analytics";
 import { Assistant } from "./Assistant";
 import { PersonalizedWelcome } from "./PersonalizedWelcome";
@@ -244,42 +246,42 @@ const NAV_ITEMS: NavItem[] = [
       },
       {
         label: "Birth & Early Childhood",
-        to: "/life-stages#stage-birth",
+        to: "/life-stages/birth-early-childhood",
         description: "Nurturing early health, newborn care, nutrition & safety",
         badge: "Stage 1",
         icon: Baby,
       },
       {
         label: "Childhood & Development",
-        to: "/life-stages#stage-childhood",
+        to: "/life-stages/childhood-development",
         description: "Foundational learning, emotional resilience & child protection",
         badge: "Stage 2",
         icon: Sparkle,
       },
       {
         label: "Adolescence",
-        to: "/life-stages#stage-adolescence",
+        to: "/life-stages/adolescence",
         description: "Menstrual health literacy, confidence mentoring & safe transit",
         badge: "Stage 3",
         icon: Activity,
       },
       {
         label: "Young Adulthood",
-        to: "/life-stages#stage-young-adulthood",
+        to: "/life-stages/young-adulthood",
         description: "Vocational skills, SHG employment pathways & financial agency",
         badge: "Stage 4",
         icon: Briefcase,
       },
       {
         label: "Womanhood & Motherhood",
-        to: "/life-stages#stage-motherhood",
+        to: "/life-stages/womanhood-motherhood",
         description: "Maternal care, postnatal recovery, newborn support & wellbeing",
         badge: "Stage 5",
         icon: HeartHandshake,
       },
       {
         label: "Ageing & Elderhood",
-        to: "/life-stages#stage-elderhood",
+        to: "/life-stages/ageing-elderhood",
         description: "Dignified home companionship, bedside assistance & clinical care",
         badge: "Stage 6",
         icon: Heart,
@@ -397,6 +399,20 @@ const NAV_ITEMS: NavItem[] = [
           badge: "Under Evaluation",
           icon: Sparkles,
         },
+        {
+          label: "Women & Child Development",
+          to: "/offerings#women-child-development",
+          description: "SHG empowerment, maternal nutrition & child safety programmes",
+          badge: "Development",
+          icon: Users,
+        },
+        {
+          label: "Partnership Solutions",
+          to: "/offerings#partnership-solutions",
+          description: "Hospital wards, NGO alliances, CSR & enterprise collaborations",
+          badge: "Institutional",
+          icon: Network,
+        },
       ],
     },
   },
@@ -475,37 +491,17 @@ const NAV_ITEMS: NavItem[] = [
       },
       {
         label: "Saha Portal Login",
-        to: "/attendant-login",
+        to: "/get-started?app=saha",
         description: "Secure workspace for verified Saha team members",
         badge: "Saha Portal",
         icon: KeyRound,
       },
-    ],
-  },
-  {
-    label: "Get Support",
-    to: "/contact",
-    children: [
       {
-        label: "Request Assistance",
-        to: "/booking",
-        description: "Direct booking for elderly care, bedside support, or nursing",
-        badge: "Book Online",
-        icon: HeartHandshake,
-      },
-      {
-        label: "Request a Callback",
-        to: "/contact#callback",
-        description: "Connect with a senior care coordinator within 15 minutes",
-        badge: "15-Min Response",
-        icon: PhoneCall,
-      },
-      {
-        label: "24/7 Helpline & Desks",
-        to: "/contact#helpline",
-        description: `Emergency desk: ${SITE.SUPPORT_PHONE} & regional offices`,
+        label: "24/7 Care Desk & Contact",
+        to: "/contact",
+        description: `Speak with a coordinator: ${SITE.SUPPORT_PHONE}`,
         badge: "24/7 Active",
-        icon: Phone,
+        icon: PhoneCall,
       },
     ],
   },
@@ -1136,14 +1132,10 @@ function Header() {
               </a>
             </Button>
 
-            <BookLink className="hidden sm:inline-flex shrink-0 whitespace-nowrap min-h-[44px] rounded-full font-bold" size="sm" variant="warm">
-              Request Assistance
-            </BookLink>
-
             <Link
-              to="/login"
-              className="hidden sm:inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[44px] px-4 rounded-full font-bold text-xs bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs transition-all hover:scale-[1.02]"
-              aria-label="Get Started with LifeSakhi account"
+              to="/get-started"
+              className="hidden sm:inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[44px] px-5 rounded-full font-bold text-xs bg-terracotta text-terracotta-foreground hover:bg-terracotta/90 shadow-soft transition-all hover:scale-[1.02]"
+              aria-label="Get Started with LifeSakhi"
             >
               <span>Get Started</span>
               <ArrowRight className="size-3.5" />
@@ -1183,17 +1175,10 @@ function Header() {
               <MobileNavItem key={item.label} item={item} onClose={() => setMobileOpen(false)} />
             ))}
             <div className="mt-3 pt-3 border-t border-border grid gap-2.5">
-              <BookLink
-                onClick={() => setMobileOpen(false)}
-                className="w-full justify-center min-h-[48px] rounded-xl font-bold shadow-soft"
-                variant="warm"
-              >
-                Request Assistance
-              </BookLink>
               <Link
-                to="/login"
+                to="/get-started"
                 onClick={() => setMobileOpen(false)}
-                className="w-full flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-soft"
+                className="w-full flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-bold bg-terracotta text-terracotta-foreground hover:bg-terracotta/90 transition-all shadow-soft"
               >
                 <span>Get Started</span>
                 <ArrowRight className="size-4" />
@@ -1232,7 +1217,7 @@ function Header() {
 function Footer() {
   return (
     <footer className="bg-ink pb-24 text-ink-foreground md:pb-0" role="contentinfo">
-      <div className="container-page grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="container-page grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-6">
         <div className="sm:col-span-2 max-w-sm">
           <Logo />
           <p className="mt-4 text-sm leading-relaxed text-ink-foreground/85">
@@ -1399,6 +1384,56 @@ function Footer() {
             </li>
           </ul>
         </div>
+
+        <nav aria-label="LifeSakhi Digital Platforms">
+          <p className="text-xs font-bold tracking-wider uppercase text-primary-foreground">
+            LifeSakhi Digital Platforms
+          </p>
+          <p className="mt-2 text-xs text-ink-foreground/65 leading-relaxed">
+            Dedicated portals sharing one unified LifeSakhi identity.
+          </p>
+          <ul className="mt-4 space-y-2.5 text-sm text-ink-foreground/80">
+            <li>
+              <Link
+                to="/get-started"
+                className="hover:text-white font-semibold text-primary-foreground transition-colors inline-flex items-center gap-1.5"
+              >
+                <span>Central Get Started</span>
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </li>
+            {ECOSYSTEM_APP_LIST.map((app) => {
+              const configured = isAppConfigured(app.key);
+              const href = getAppUrl(app.key, app.loginPath);
+              if (!configured || !href) {
+                return (
+                  <li key={app.key} className="text-ink-foreground/45 text-xs flex items-center gap-1.5">
+                    <span>{app.portalLabel}</span>
+                    <span className="rounded-full border border-ink-foreground/20 px-1.5 py-0.5 text-[10px]">
+                      Soon
+                    </span>
+                  </li>
+                );
+              }
+              return (
+                <li key={app.key}>
+                  <a
+                    href={href}
+                    className="hover:text-white transition-colors inline-flex items-center gap-1.5"
+                  >
+                    {app.restricted && <Lock className="size-3 text-amber-400 shrink-0" />}
+                    <span>{app.portalLabel}</span>
+                    {app.restricted && (
+                      <span className="text-[10px] uppercase tracking-wider text-amber-300/90 font-semibold">
+                        (Restricted)
+                      </span>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
 
       <div className="border-t border-ink-foreground/15 py-6">
