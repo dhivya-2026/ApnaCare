@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
   ArrowRight,
   CheckCircle2,
+  Eye,
+  EyeOff,
   KeyRound,
   Loader2,
   Lock,
@@ -58,6 +60,7 @@ function GetStartedPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [resetSent, setResetSent] = useState(false);
@@ -67,6 +70,16 @@ function GetStartedPage() {
 
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [authorisedRoles, setAuthorisedRoles] = useState<EcosystemAppKey[]>([]);
+
+  // Password Change & Recovery state
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordChangeMsg, setPasswordChangeMsg] = useState<string | null>(null);
+  const [passwordChangeErr, setPasswordChangeErr] = useState<string | null>(null);
 
   const buildNextPath = (appKey: EcosystemAppKey): string => {
     if (appKey === "customer" && isBookingIntent) {
@@ -155,8 +168,16 @@ function GetStartedPage() {
       }
     }
     checkExisting();
+    const sb = getSupabaseBrowserClient();
+    const sub = sb?.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && active) {
+        if (session?.user?.email) setSignedInEmail(session.user.email);
+        setShowChangePassword(true);
+      }
+    });
     return () => {
       active = false;
+      sub?.data.subscription.unsubscribe();
     };
   }, []);
 
@@ -248,6 +269,41 @@ function GetStartedPage() {
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordChangeMsg(null);
+    setPasswordChangeErr(null);
+
+    if (newPassword.length < 8) {
+      setPasswordChangeErr("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordChangeErr("Passwords do not match.");
+      return;
+    }
+
+    const client = getSupabaseBrowserClient();
+    if (!client) {
+      setPasswordChangeErr("Authentication service is unavailable.");
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      const { error } = await client.auth.updateUser({ password: newPassword });
+      if (error) {
+        setPasswordChangeErr(error.message);
+      } else {
+        setPasswordChangeMsg("Your LifeSakhi password has been updated successfully.");
+        setNewPassword("");
+        setConfirmPassword("");
+      }
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
   const handleSignOut = async () => {
     const client = getSupabaseBrowserClient();
     if (client) await client.auth.signOut();
@@ -308,10 +364,98 @@ function GetStartedPage() {
                   </p>
                   <p className="mt-1 text-sm font-semibold text-foreground">{signedInEmail}</p>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={handleSignOut} className="rounded-full">
-                  <LogOut className="size-3.5 mr-1" /> Sign Out
-                </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setShowChangePassword((v) => !v);
+                        setPasswordChangeMsg(null);
+                        setPasswordChangeErr(null);
+                      }}
+                      className="rounded-full"
+                    >
+                      <KeyRound className="size-3.5 mr-1" />
+                      {showChangePassword ? "Hide Password Form" : "Change Password"}
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={handleSignOut} className="rounded-full">
+                      <LogOut className="size-3.5 mr-1" /> Sign Out
+                    </Button>
+                  </div>
               </div>
+
+              {showChangePassword && (
+                <form
+                  onSubmit={handleChangePassword}
+                  className="rounded-2xl border border-border bg-secondary/25 p-4 space-y-3"
+                >
+                  <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                    Update Your LifeSakhi Password
+                  </p>
+                  {passwordChangeErr && (
+                    <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
+                      {passwordChangeErr}
+                    </div>
+                  )}
+                  {passwordChangeMsg && (
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-800">
+                      {passwordChangeMsg}
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <Label htmlFor="gs-new-pw" className="text-xs">New Password (min 8 characters)</Label>
+                    <div className="relative">
+                      <Input
+                        id="gs-new-pw"
+                        type={showNewPassword ? "text" : "password"}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        placeholder="Enter new password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="rounded-xl min-h-[42px] pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((v) => !v)}
+                        aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+                      >
+                        {showNewPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="gs-confirm-pw" className="text-xs">Confirm New Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="gs-confirm-pw"
+                        type={showConfirmPassword ? "text" : "password"}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        placeholder="Re-enter new password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="rounded-xl min-h-[42px] pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+                      >
+                        {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <Button type="submit" size="sm" variant="warm" disabled={changingPassword} className="rounded-full font-semibold">
+                    {changingPassword ? "Updating..." : "Save New Password"}
+                  </Button>
+                </form>
+              )}
 
               {accessDeniedMsg && (
                 <div
@@ -420,16 +564,26 @@ function GetStartedPage() {
                     Forgot password?
                   </button>
                 </div>
-                <Input
-                  id="gs-password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="rounded-xl min-h-[44px]"
-                />
+                <div className="relative">
+                  <Input
+                    id="gs-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="rounded-xl min-h-[44px] pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
               </div>
 
               <Button
