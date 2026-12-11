@@ -26,12 +26,19 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-terracotta: var(--terracotta);
   --color-terracotta-foreground: var(--terracotta-foreground);
+  --color-wine: var(--wine);
+  --color-wine-foreground: var(--wine-foreground);
+  --color-wine-soft: var(--wine-soft);
+  --color-coral: var(--coral);
+  --color-coral-foreground: var(--coral-foreground);
   --color-plum: var(--plum);
   --color-plum-foreground: var(--plum-foreground);
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
+  --color-gold-soft: var(--gold-soft);
   --color-turmeric: var(--turmeric);
   --color-turmeric-foreground: var(--turmeric-foreground);
+  --color-ivory-deep: var(--ivory-deep);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -65,64 +72,71 @@
 
 :root {
   --radius: 1rem;
-  /* #FAF7F2 warm ivory */
-  --background: oklch(0.976 0.008 80);
-  /* #1F2B28 deep charcoal */
-  --foreground: oklch(0.26 0.018 170);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.26 0.018 170);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.26 0.018 170);
-  /* #1F4E46 deep forest sage (LifeSakhi primary) */
-  --primary: oklch(0.385 0.065 175);
-  --primary-foreground: oklch(0.985 0.006 85);
-  --primary-soft: oklch(0.935 0.024 170);
-  /* #EDE0D4 warm sand */
-  --secondary: oklch(0.905 0.022 65);
-  --secondary-foreground: oklch(0.26 0.018 170);
-  /* #C46A4E warm terracotta */
-  --terracotta: oklch(0.62 0.115 36);
-  --terracotta-foreground: oklch(0.985 0.006 85);
-  /* #5B3758 sophisticated plum */
-  --plum: oklch(0.38 0.075 332);
-  --plum-foreground: oklch(0.985 0.006 85);
-  /* #D4A853 subtle gold accent */
-  --gold: oklch(0.76 0.115 82);
-  --gold-foreground: oklch(0.24 0.035 70);
-  /* #E5C477 muted turmeric */
-  --turmeric: oklch(0.82 0.11 85);
-  --turmeric-foreground: oklch(0.28 0.04 75);
-  --muted: oklch(0.945 0.012 80);
+  /* #F6EDE5 Warm Ivory primary canvas */
+  --background: #F6EDE5;
+  --ivory-deep: #EDE0D4;
+  /* #302B2B Warm Charcoal foreground */
+  --foreground: #302B2B;
+  --card: #FFFDFB;
+  --card-foreground: #302B2B;
+  --popover: #FFFDFB;
+  --popover-foreground: #302B2B;
+  /* #344C42 Deep Forest Green (LifeSakhi primary) */
+  --primary: #344C42;
+  --primary-foreground: #FAF6F0;
+  --primary-soft: #E4ECE7;
+  /* #EDE0D4 Warm Sand secondary */
+  --secondary: #EDE0D4;
+  --secondary-foreground: #302B2B;
+  /* #B9583F Warm Terracotta CTA + #E8A18D Warm Coral editorial highlight */
+  --terracotta: #B9583F;
+  --terracotta-foreground: #FFFDFB;
+  --coral: #E8A18D;
+  --coral-foreground: #302B2B;
+  /* #742F43 Deep Wine (heritage & women empowerment accent) */
+  --wine: #742F43;
+  --wine-foreground: #FFF9F7;
+  --wine-soft: #F3E4E8;
+  --plum: #742F43;
+  --plum-foreground: #FFF9F7;
+  /* #D9A94D Muted Gold editorial accent */
+  --gold: #D9A94D;
+  --gold-foreground: #302B2B;
+  --gold-soft: #F7EDD5;
+  /* Muted turmeric */
+  --turmeric: #E5C477;
+  --turmeric-foreground: #302B2B;
+  --muted: #EFE5DB;
   /* WCAG 2.2 AA compliant high-contrast muted text (>= 4.5:1 on background and card) */
   --muted-foreground: oklch(0.36 0.02 170);
-  --accent: oklch(0.89 0.028 65);
-  --accent-foreground: oklch(0.29 0.017 170);
+  --accent: #E8A18D;
+  --accent-foreground: #302B2B;
   --destructive: oklch(0.55 0.19 28);
   --destructive-foreground: oklch(0.985 0 0);
   --sos: oklch(0.55 0.19 28);
   --sos-foreground: oklch(0.985 0 0);
-  --ink: oklch(0.29 0.017 170);
-  --ink-foreground: oklch(0.96 0.01 85);
-  --border: oklch(0.9 0.015 75);
-  --input: oklch(0.88 0.018 75);
-  --ring: oklch(0.435 0.06 175);
-  --chart-1: oklch(0.435 0.06 175);
-  --chart-2: oklch(0.77 0.072 50);
-  --chart-3: oklch(0.89 0.028 65);
-  --chart-4: oklch(0.6 0.05 175);
-  --chart-5: oklch(0.65 0.08 45);
-  --sidebar: oklch(0.973 0.008 85);
-  --sidebar-foreground: oklch(0.29 0.017 170);
-  --sidebar-primary: oklch(0.435 0.06 175);
-  --sidebar-primary-foreground: oklch(0.985 0.006 85);
-  --sidebar-accent: oklch(0.89 0.028 65);
-  --sidebar-accent-foreground: oklch(0.29 0.017 170);
-  --sidebar-border: oklch(0.9 0.015 75);
-  --sidebar-ring: oklch(0.435 0.06 175);
-  --shadow-soft-v: 0 1px 2px oklch(0.29 0.017 170 / 0.04), 0 8px 24px -12px oklch(0.29 0.017 170 / 0.12);
-  --shadow-lift-v: 0 2px 4px oklch(0.29 0.017 170 / 0.05), 0 24px 48px -20px oklch(0.435 0.06 175 / 0.28);
-  --shadow-glow-v: 0 0 0 3px oklch(0.435 0.06 175 / 0.18), 0 8px 32px -8px oklch(0.435 0.06 175 / 0.3);
-  --gradient-hero-scrim: linear-gradient(90deg, oklch(0.2 0.02 170 / 0.86) 0%, oklch(0.2 0.02 170 / 0.58) 45%, oklch(0.2 0.02 170 / 0.08) 100%);
+  --ink: #302B2B;
+  --ink-foreground: #F6EDE5;
+  --border: #E2D5C8;
+  --input: #DCCEC0;
+  --ring: #344C42;
+  --chart-1: #344C42;
+  --chart-2: #742F43;
+  --chart-3: #D9A94D;
+  --chart-4: #E8A18D;
+  --chart-5: #5E7A6D;
+  --sidebar: #FAF4EE;
+  --sidebar-foreground: #302B2B;
+  --sidebar-primary: #344C42;
+  --sidebar-primary-foreground: #FAF6F0;
+  --sidebar-accent: #EDE0D4;
+  --sidebar-accent-foreground: #302B2B;
+  --sidebar-border: #E2D5C8;
+  --sidebar-ring: #344C42;
+  --shadow-soft-v: 0 1px 2px rgba(48, 43, 43, 0.04), 0 10px 28px -14px rgba(48, 43, 43, 0.12);
+  --shadow-lift-v: 0 4px 10px rgba(48, 43, 43, 0.05), 0 24px 48px -20px rgba(52, 76, 66, 0.22);
+  --shadow-glow-v: 0 0 0 3px rgba(52, 76, 66, 0.16), 0 10px 32px -10px rgba(116, 47, 67, 0.22);
+  --gradient-hero-scrim: linear-gradient(90deg, rgba(48, 43, 43, 0.88) 0%, rgba(48, 43, 43, 0.56) 48%, rgba(48, 43, 43, 0.08) 100%);
 }
 
 @layer base {
@@ -213,12 +227,26 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-soft-v);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  transition: transform 0.24s cubic-bezier(.2,.7,.2,1), box-shadow 0.24s ease, border-color 0.24s ease;
   &:hover {
     transform: translateY(-3px);
     box-shadow: var(--shadow-lift-v);
-    border-color: oklch(0.435 0.06 175 / 0.35);
+    border-color: rgba(52, 76, 66, 0.35);
   }
+}
+
+@utility surface-editorial {
+  background: linear-gradient(180deg, rgba(255, 253, 251, 0.9) 0%, rgba(246, 237, 229, 0.95) 100%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--shadow-soft-v);
+}
+
+@utility hairline-gold {
+  height: 2px;
+  width: 3rem;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--color-wine), var(--color-gold));
 }
 
 /* ── Hero ─────────────────────────────────────────────────────────── */

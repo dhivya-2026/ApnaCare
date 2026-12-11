@@ -14637,7 +14637,7 @@ var DEFAULT_BOOKING_CONFIG = {
           label: "Primary transport location",
           type: "single-select",
           required: true,
-          options: ["Railway station", "Airport", "Bus stand", "Hospital", "Home", "Other location"]
+          options: ["Railway station", "Airport"]
         },
         {
           id: "transport_mode",
@@ -14645,7 +14645,7 @@ var DEFAULT_BOOKING_CONFIG = {
           label: "Transport mode",
           type: "single-select",
           required: true,
-          options: ["Train", "Flight", "Bus", "Car or taxi", "Other"]
+          options: ["Train", "Flight"]
         },
         // Conditional TRAIN questions
         {
@@ -14757,26 +14757,7 @@ var DEFAULT_BOOKING_CONFIG = {
           placeholder: "e.g. T1 / T2",
           showWhen: [{ field: "transport_mode", operator: "equals", value: "Flight" }]
         },
-        // Conditional BUS questions
-        {
-          id: "bus_operator",
-          section: "Bus Journey Details",
-          label: "Bus operator & service number",
-          type: "text",
-          placeholder: "e.g. KSRTC Airavat / SRS Travels",
-          showWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }],
-          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }]
-        },
-        {
-          id: "bus_boarding_point",
-          section: "Bus Journey Details",
-          label: "Bus stand / boarding point",
-          type: "text",
-          placeholder: "e.g. Kempegowda Bus Station (Majestic)",
-          showWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }],
-          requiredWhen: [{ field: "transport_mode", operator: "equals", value: "Bus" }]
-        },
-        // Conditional CAR/TAXI & Long-distance questions
+        // Pickup, Drop & Meeting Point (Train & Flight)
         {
           id: "pickup_address",
           section: "Pickup, Drop & Meeting Point",

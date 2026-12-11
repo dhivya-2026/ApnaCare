@@ -293,214 +293,233 @@ const NAV_ITEMS: NavItem[] = [
     to: "/offerings",
     isMegaMenu: true,
     twoColumn: {
-      col1Title: "CARE & SERVICES",
-      col1Subtitle: "Human-centred support for women, children, families and communities.",
+      col1Title: "CARE & HEALTHCARE SUPPORT",
+      col1Subtitle: "Elderly care, hospital bedside vigil, registered nursing & postnatal support.",
       col1Cta: {
-        label: "Explore All Care Services",
+        label: "Explore Care Services Catalogue",
         to: "/services",
       },
       col1Items: [
         {
-          label: "Elderly Care",
+          label: "Elderly Care & Companionship",
           to: "/services/elderly-care",
-          description: "Compassionate companionship, mobility & daily living support",
-          badge: "Senior Living",
+          description: "24/7 daily living, mobility aid & medication routines",
+          badge: "Operational",
           icon: Heart,
         },
         {
-          label: "Hospital Assistance",
+          label: "Hospital Bedside Assistance",
           to: "/services/hospital-attendants",
-          description: "Dedicated 24/7 ward bedside vigil & discharge accompaniment",
+          description: "Dedicated ward bedside vigil & discharge accompaniment",
           badge: "Bedside 24/7",
           icon: Activity,
         },
         {
-          label: "Nursing Services",
+          label: "Registered Nursing (GNM / B.Sc)",
           to: "/services/nursing-services",
-          description: "Registered GNM/B.Sc nurses for home clinical & IV care",
-          badge: "Licensed GNM",
+          description: "Licensed home clinical procedures under doctor orders",
+          badge: "Clinical",
           icon: Stethoscope,
         },
         {
-          label: "Postnatal & Newborn Care",
+          label: "Postnatal & Newborn Support",
           to: "/services/post-natal-care",
-          description: "Experienced maternal recovery & newborn infant care",
+          description: "Maternal recovery rest, feeding & newborn care routines",
           badge: "Mother & Baby",
           icon: Baby,
         },
         {
           label: "Travel & Mobility Assistance",
           to: "/services/travel-assistance",
-          description: "Pickup, drop, airport, railway & short/long-distance companions",
+          description: "Airport, railway & door-to-door accompanied transit",
           badge: "Safe Transit",
           icon: Plane,
         },
         {
-          label: "Pickup & Drop Assistance",
-          to: "/services/pickup",
-          description: "Meet at pickup point, accompany & confirm handover",
-          badge: "Door-to-Door",
+          label: "Family Respite & Home Support",
+          to: "/services/home-personal-care",
+          description: "Structured relief for working caregivers & families",
+          badge: "Respite",
           icon: Home,
         },
-        {
-          label: "Railway & Airport Assistance",
-          to: "/services/airport-pickup",
-          description: "Platform & terminal navigation with luggage support",
-          badge: "Hub Transit",
-          icon: Plane,
-        },
       ],
-      col2Title: "TECHNOLOGY FOR ASSISTED LIVING",
-      col2Subtitle: "Technology that makes independent living safer and care more connected.",
+      col2Title: "TECHNOLOGY, EMPOWERMENT & PARTNERSHIPS",
+      col2Subtitle: "Connected care technology, women & child programmes and institutional alliances.",
       col2Cta: {
-        label: "Assisted Living Technology",
-        to: "/offerings/assisted-living-technology",
+        label: "Explore All Offerings",
+        to: "/offerings",
       },
       col2Items: [
         {
-          label: "Digital Platforms",
-          to: "/offerings#care-management-platforms",
-          description: "Unified caregiver shift scheduling, vitals logs & family portal",
-          badge: "Operational",
+          label: "Assisted Living Technology",
+          to: "/offerings/assisted-living-technology",
+          description: "RPM telemetry, ambient sensors, fall safety & SOS wearables",
+          badge: "10 Tech Areas",
           icon: Layers,
         },
         {
           label: "Remote Patient Monitoring (RPM)",
           to: "/offerings#remote-patient-monitoring",
-          description: "Continuous vitals tracking: BP, blood sugar, ECG & SpO2",
-          badge: "Live Telemetry",
+          description: "Continuous BP, glucose & SpO2 visibility for families",
+          badge: "Telemetry",
           icon: Activity,
         },
         {
-          label: "Wearable Health Technology",
-          to: "/offerings#wearable-technology",
-          description: "Senior-friendly smartwatches, biosensors & 1-touch SOS",
-          badge: "Partners",
-          icon: ShieldCheck,
-        },
-        {
-          label: "Smart-Home Ambient Sensors",
-          to: "/offerings#smart-home-sensors",
-          description: "Non-camera motion, door & stove sensors for living alone",
-          badge: "Pilot Ready",
-          icon: Home,
-        },
-        {
-          label: "Fall Detection & Prevention",
-          to: "/offerings#fall-detection-prevention",
-          description: "Multi-axis impact sensors & radar wall monitors",
-          badge: "Safety",
-          icon: AlertCircle,
-        },
-        {
-          label: "AI & Predictive Health Analytics",
-          to: "/offerings#ai-predictive-analytics",
-          description: "Early baseline anomaly identification to avert hospitalization",
-          badge: "Under Evaluation",
-          icon: Sparkles,
-        },
-        {
           label: "Women & Child Development",
-          to: "/offerings#women-child-development",
-          description: "SHG empowerment, maternal nutrition & child safety programmes",
-          badge: "Development",
+          to: "/offerings#women-child",
+          description: "SHG vocational training, maternal nutrition & child safety",
+          badge: "Empowerment",
           icon: Users,
         },
         {
-          label: "Partnership Solutions",
-          to: "/offerings#partnership-solutions",
-          description: "Hospital wards, NGO alliances, CSR & enterprise collaborations",
-          badge: "Institutional",
+          label: "Community & Institutional Partnerships",
+          to: "/ecosystem-partners",
+          description: "Hospitals, NGOs, SHG federations & CSR programmes",
+          badge: "Alliances",
           icon: Network,
+        },
+        {
+          label: "LifeSakhi Digital Platforms",
+          to: "/get-started",
+          description: "Unified entry to Customer, Saha, Partner & Admin portals",
+          badge: "Ecosystem",
+          icon: KeyRound,
         },
       ],
     },
   },
   {
-    label: "Initiatives & Impact",
-    to: "/pillars",
+    label: "Who We Serve",
+    to: "/solutions/families-elderly",
     children: [
       {
-        label: "Women Empowerment",
-        to: "/become-an-attendant",
-        description: "Grassroots SHG training & dignified healthcare careers",
+        label: "Families & Senior Citizens",
+        to: "/solutions/families-elderly",
+        description: "Dignified home companionship and daily elder wellbeing",
+        badge: "Elders",
+        icon: Heart,
+      },
+      {
+        label: "Post-Hospitalization Recovery",
+        to: "/solutions/post-hospitalization",
+        description: "Hospital discharge, bedside vigils & home recovery care",
+        badge: "Recovery",
+        icon: Activity,
+      },
+      {
+        label: "Mothers & Newborns",
+        to: "/solutions/new-mothers",
+        description: "Postnatal maternal rest & safe newborn daily care",
+        badge: "Maternal",
+        icon: Baby,
+      },
+      {
+        label: "Women Commuters & Professionals",
+        to: "/solutions/women-commuters",
+        description: "Verified women drivers, airport & late-evening transit",
+        badge: "Safe Travel",
+        icon: Car,
+      },
+      {
+        label: "Women Caregivers & SHGs",
+        to: "/solutions/women-caregivers",
+        description: "Vocational training, verification & fair livelihood pathways",
         badge: "Livelihoods",
         icon: Users,
       },
       {
-        label: "Child Development",
-        to: "/life-stages#stage-childhood",
-        description: "Early nutrition, education & protective development modules",
-        badge: "Nurture",
-        icon: Baby,
-      },
-      {
-        label: "SHG Initiatives",
-        to: "/become-an-attendant#shg-partnerships",
-        description: "Alliances with Women's Self-Help Groups across South India",
-        badge: "Grassroots",
-        icon: HeartHandshake,
-      },
-      {
-        label: "Community Development",
+        label: "Communities & Institutions",
         to: "/solutions/community-initiatives",
-        description: "Neighborhood safety guidelines & community health literacy",
+        description: "Neighborhood safety, CSR & child protection initiatives",
         badge: "Community",
         icon: Building2,
-      },
-      {
-        label: "Impact Stories & Pillars",
-        to: "/pillars",
-        description: "Documented outcomes across our 6 strategic pillars",
-        badge: "Pillars",
-        icon: Layers,
       },
     ],
   },
   {
-    label: "Get Involved",
-    to: "/get-involved",
+    label: "Saha",
+    to: "/become-an-attendant",
     children: [
       {
-        label: "Become an Ecosystem Partner",
+        label: "Meet the Saha Team",
+        to: "/#saha-experience",
+        description: "The people behind your family's peace of mind across South India",
+        badge: "Care Team",
+        icon: HeartHandshake,
+      },
+      {
+        label: "Become a Saha",
+        to: "/become-an-attendant",
+        description: "Apply for structured training, certification & fair wages",
+        badge: "Join Us",
+        icon: Users,
+      },
+      {
+        label: "5-Stage Safety & Verification",
+        to: "/safety",
+        description: "Police checks, ID authentication & clinical boundaries",
+        badge: "Standards",
+        icon: ShieldCheck,
+      },
+      {
+        label: "Saha Portal Sign In",
+        to: "/get-started?app=saha",
+        description: "Access assignments, shifts & verification status",
+        badge: "Portal",
+        icon: KeyRound,
+      },
+    ],
+  },
+  {
+    label: "More",
+    children: [
+      {
+        label: "Initiatives & 6 Pillars",
+        to: "/pillars",
+        description: "Women empowerment, child development & core operations",
+        badge: "Initiatives",
+        icon: Layers,
+      },
+      {
+        label: "Partnerships",
         to: "/ecosystem-partners",
-        description: "Hospitals, NGOs, corporates & health-tech alliances",
+        description: "Collaborate as an NGO, SHG, hospital, or enterprise",
         badge: "Partners",
         icon: Network,
       },
       {
-        label: "Join LifeSakhi (Careers)",
-        to: "/become-an-attendant",
-        description: "Train & earn as a verified Saha care companion",
-        badge: "Careers",
-        icon: Users,
+        label: "Impact & South India Footprint",
+        to: "/#impact",
+        description: "Verified milestones & coverage across 4 South Indian metros",
+        badge: "Impact",
+        icon: Compass,
       },
       {
-        label: "Careers & Opportunities",
-        to: "/become-an-attendant#careers",
-        description: "Open roles in care operations, nursing & coordination",
-        badge: "Openings",
-        icon: Briefcase,
-      },
-      {
-        label: "Volunteer / Collaborate",
-        to: "/get-involved#participate-form",
-        description: "Share skills, mentorship, or health expertise",
-        badge: "Collaborate",
+        label: "Technology Solutions",
+        to: "/offerings/assisted-living-technology",
+        description: "Remote monitoring, sensors & safety wearables",
+        badge: "Tech",
         icon: Sparkles,
       },
       {
-        label: "Saha Portal Login",
-        to: "/get-started?app=saha",
-        description: "Secure workspace for verified Saha team members",
-        badge: "Saha Portal",
-        icon: KeyRound,
+        label: "Cities & Service Areas",
+        to: "/cities",
+        description: "Bengaluru, Chennai, Hyderabad & Coimbatore hubs",
+        badge: "Coverage",
+        icon: MapPin,
       },
       {
-        label: "24/7 Care Desk & Contact",
+        label: "Knowledge Hub & FAQs",
+        to: "/knowledge-hub",
+        description: "Family care guides, transparent pricing & GST answers",
+        badge: "Guides",
+        icon: BookOpen,
+      },
+      {
+        label: "Contact & 24/7 Care Desk",
         to: "/contact",
-        description: `Speak with a coordinator: ${SITE.SUPPORT_PHONE}`,
-        badge: "24/7 Active",
+        description: `Coordinator helpline: ${SITE.SUPPORT_PHONE}`,
+        badge: "24/7 Support",
         icon: PhoneCall,
       },
     ],
@@ -511,8 +530,16 @@ const NAV_ITEMS: NavItem[] = [
 
 function DesktopDropdown({ item }: { item: NavItem }) {
   const [open, setOpen] = useState(false);
+  const location = useLocation();
   const ref = useRef<HTMLDivElement>(null);
   const closeTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  const isActive =
+    item.to === "/"
+      ? location.pathname === "/"
+      : Boolean(item.to && location.pathname.startsWith(item.to)) ||
+        Boolean(item.children?.some((c) => c.to && !c.to.startsWith("/#") && location.pathname.startsWith(c.to.split("#")[0].split("?")[0]))) ||
+        false;
 
   useEffect(() => {
     function handler(e: MouseEvent) {
@@ -562,8 +589,8 @@ function DesktopDropdown({ item }: { item: NavItem }) {
       <Link
         to={item.to!}
         activeOptions={{ exact: item.to === "/" }}
-        activeProps={{ className: "text-primary font-semibold" }}
-        className="transition-colors hover:text-foreground text-[13px] 2xl:text-sm font-medium text-muted-foreground whitespace-nowrap px-1 xl:px-1.5 2xl:px-2 py-2"
+        activeProps={{ className: "text-primary font-semibold bg-primary-soft/70" }}
+        className="transition-colors rounded-full hover:text-foreground hover:bg-secondary/50 text-[13px] 2xl:text-sm font-medium text-muted-foreground whitespace-nowrap px-2.5 py-2"
       >
         {item.label}
       </Link>
@@ -582,8 +609,10 @@ function DesktopDropdown({ item }: { item: NavItem }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`flex items-center gap-0.5 xl:gap-1 text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors py-2 px-1 xl:px-1.5 2xl:px-2 ${
-          open ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground"
+        className={`flex items-center gap-0.5 xl:gap-1 text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors py-2 px-1.5 xl:px-2 rounded-full ${
+          open || isActive
+            ? "text-primary font-semibold bg-primary-soft/60"
+            : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
         }`}
       >
         {item.label}
@@ -1121,7 +1150,7 @@ function Header() {
 
           {/* Right actions */}
           <div className="flex items-center gap-2 shrink-0">
-            <Button asChild variant="ghost" size="icon" className="hidden lg:inline-flex shrink-0 size-11 text-muted-foreground hover:text-foreground touch-target">
+            <Button asChild variant="ghost" size="icon" className="hidden 2xl:inline-flex shrink-0 size-10 text-muted-foreground hover:text-foreground touch-target">
               <a
                 href={`tel:${SITE.SUPPORT_PHONE_TEL}`}
                 onClick={() => track("support_call_click")}
@@ -1134,10 +1163,19 @@ function Header() {
 
             <Link
               to="/get-started"
-              className="hidden sm:inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[44px] px-5 rounded-full font-bold text-xs bg-terracotta text-terracotta-foreground hover:bg-terracotta/90 shadow-soft transition-all hover:scale-[1.02]"
-              aria-label="Get Started with LifeSakhi"
+              className="hidden lg:inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[40px] px-4 rounded-full font-semibold text-xs border border-border bg-card text-foreground hover:border-primary/40 hover:text-primary transition-all"
+              aria-label="Sign in or choose a LifeSakhi portal"
             >
-              <span>Get Started</span>
+              <KeyRound className="size-3.5 text-wine" />
+              <span>Sign In</span>
+            </Link>
+
+            <Link
+              to="/booking"
+              className="hidden sm:inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[42px] px-4 xl:px-5 rounded-full font-bold text-xs bg-terracotta text-terracotta-foreground hover:bg-terracotta/90 shadow-soft transition-all hover:scale-[1.02]"
+              aria-label="Request Assistance with LifeSakhi"
+            >
+              <span>Request Assistance</span>
               <ArrowRight className="size-3.5" />
             </Link>
 
@@ -1176,12 +1214,20 @@ function Header() {
             ))}
             <div className="mt-3 pt-3 border-t border-border grid gap-2.5">
               <Link
-                to="/get-started"
+                to="/booking"
                 onClick={() => setMobileOpen(false)}
                 className="w-full flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-bold bg-terracotta text-terracotta-foreground hover:bg-terracotta/90 transition-all shadow-soft"
               >
-                <span>Get Started</span>
+                <span>Request Assistance</span>
                 <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                to="/get-started"
+                onClick={() => setMobileOpen(false)}
+                className="w-full flex items-center justify-center gap-2 min-h-[46px] rounded-xl font-semibold border border-border bg-card text-foreground hover:border-primary/40 transition-all"
+              >
+                <KeyRound className="size-4 text-wine" />
+                <span>Sign In / LifeSakhi Portals</span>
               </Link>
               <a
                 href={waUrl}
@@ -1245,17 +1291,17 @@ function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/services/elderly-care" className="hover:text-white transition-colors">
+              <Link to="/services/$slug" params={{ slug: "elderly-care" }} className="hover:text-white transition-colors">
                 Elderly Care Assistance
               </Link>
             </li>
             <li>
-              <Link to="/services/hospital-attendants" className="hover:text-white transition-colors">
+              <Link to="/services/$slug" params={{ slug: "hospital-attendants" }} className="hover:text-white transition-colors">
                 Hospital Bedside Care
               </Link>
             </li>
             <li>
-              <Link to="/services/nursing-services" className="hover:text-white transition-colors">
+              <Link to="/services/$slug" params={{ slug: "nursing-services" }} className="hover:text-white transition-colors">
                 Registered Nursing
               </Link>
             </li>

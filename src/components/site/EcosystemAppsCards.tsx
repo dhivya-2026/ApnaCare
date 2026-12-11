@@ -35,20 +35,20 @@ const APP_STYLES: Record<
   },
   saha: {
     icon: HeartHandshake,
-    iconBg: "bg-emerald-500/10 text-emerald-700",
-    badgeColor: "text-emerald-700",
+    iconBg: "bg-wine-soft text-wine",
+    badgeColor: "text-wine",
     primaryBtnClass: "bg-primary text-primary-foreground hover:bg-primary/90",
   },
   partner: {
     icon: Building2,
-    iconBg: "bg-sky-500/10 text-sky-700",
-    badgeColor: "text-sky-700",
+    iconBg: "bg-gold-soft text-gold-foreground",
+    badgeColor: "text-gold-foreground",
     primaryBtnClass: "bg-ink text-ink-foreground hover:bg-ink/90",
   },
   admin: {
     icon: ShieldCheck,
-    iconBg: "bg-amber-500/10 text-amber-700",
-    badgeColor: "text-amber-700",
+    iconBg: "bg-amber-500/12 text-amber-800",
+    badgeColor: "text-amber-800",
     primaryBtnClass: "border border-amber-600/40 bg-amber-500/10 text-amber-900 hover:bg-amber-500/20",
   },
 };
@@ -71,7 +71,9 @@ export function EcosystemAppsCards({
         const style = APP_STYLES[app.key];
         const Icon = style.icon;
         const configured = isAppConfigured(app.key);
-        const loginHref = getAppUrl(app.key, app.loginPath);
+        const primaryTargetPath =
+          app.key === "customer" ? app.dashboardPath : app.loginPath;
+        const loginHref = getAppUrl(app.key, primaryTargetPath);
         const registerHref = app.registerPath ? getAppUrl(app.key, app.registerPath) : null;
         const isSelected = selectedApp === app.key;
 
