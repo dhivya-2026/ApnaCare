@@ -39,6 +39,9 @@ const searchSchema = z.object({
   intent: z.string().optional(),
   service: z.string().optional(),
   city: z.string().optional(),
+  duration: z.string().optional(),
+  date: z.string().optional(),
+  time: z.string().optional(),
 });
 
 export const Route = createFileRoute("/get-started")({
@@ -86,6 +89,9 @@ function GetStartedPage() {
       const params = new URLSearchParams();
       if (search.service) params.set("service", search.service);
       if (search.city) params.set("city", search.city);
+      if (search.duration) params.set("duration", search.duration);
+      if (search.date) params.set("date", search.date);
+      if (search.time) params.set("time", search.time);
       const q = params.toString();
       return q ? `/booking?${q}` : "/booking";
     }
@@ -604,6 +610,27 @@ function GetStartedPage() {
                   </>
                 )}
               </Button>
+
+              {(!requestedApp || requestedApp === "customer") && (
+                <div className="text-center pt-1">
+                  <a
+                    href={
+                      getAppUrl(
+                        "customer",
+                        `/register?next=${encodeURIComponent(buildNextPath("customer"))}`
+                      ) || "/get-started?app=customer"
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                  >
+                    <span>
+                      {isBookingIntent
+                        ? "New to LifeSakhi? Create Customer Account & Resume Booking"
+                        : "New Customer? Create an Account"}
+                    </span>
+                    <ArrowRight className="size-3.5" />
+                  </a>
+                </div>
+              )}
 
               <p className="text-[11px] text-center text-muted-foreground flex items-center justify-center gap-1.5">
                 <ShieldCheck className="size-3.5 text-primary" />

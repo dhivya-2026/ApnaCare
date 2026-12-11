@@ -361,6 +361,9 @@ function UniversalBookingPage() {
       params.set("intent", "booking");
       params.set("service", activeOffering.slug);
       if (customer.city) params.set("city", customer.city);
+      if (schedule.duration) params.set("duration", schedule.duration);
+      if (schedule.startDate) params.set("date", schedule.startDate);
+      if (schedule.startTime) params.set("time", schedule.startTime);
       window.location.href = `/get-started?${params.toString()}`;
       return;
     }
