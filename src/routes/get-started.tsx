@@ -189,7 +189,7 @@ function GetStartedPage() {
 
     const client = getSupabaseBrowserClient();
     if (!client) {
-      setErrorMsg("Supabase authentication is not configured.");
+      setErrorMsg("Authentication service is currently unavailable.");
       return;
     }
 
@@ -607,7 +607,7 @@ function GetStartedPage() {
 
               <p className="text-[11px] text-center text-muted-foreground flex items-center justify-center gap-1.5">
                 <ShieldCheck className="size-3.5 text-primary" />
-                Roles are verified on the backend via Supabase RBAC &amp; Row Level Security.
+                Access permissions are verified securely on our servers.
               </p>
             </form>
           )}

@@ -27,12 +27,12 @@ function LoginPage() {
             Welcome to LifeSakhi
           </h1>
           <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
-            Use our central Get Started gateway for automatic role-based sign-in, or select your dedicated LifeSakhi application below.
+            Sign in via Get Started for automatic role routing, or select your dedicated LifeSakhi portal below.
           </p>
           <div className="pt-2">
             <Button asChild size="lg" variant="warm" className="rounded-full font-semibold">
               <Link to="/get-started">
-                Sign In Centrally (Auto-Detect Role)
+                Sign In to Your Portal
                 <ArrowRight className="size-4 ml-1.5" />
               </Link>
             </Button>
@@ -42,7 +42,7 @@ function LoginPage() {
         <EcosystemAppsCards />
 
         <div className="rounded-2xl bg-secondary/40 p-4 border border-border/60 text-center max-w-xl mx-auto text-xs text-muted-foreground">
-          Protected by central Supabase authentication, role-based access control, and strict Row Level Security.
+          Protected by unified authentication and role-based access control.
         </div>
       </div>
     </div>

@@ -83,12 +83,20 @@ describe("Phase 7 — Digital Presence UI/UX Transformation Verification", () =>
       expect(planned.length).toBeGreaterThanOrEqual(3);
     });
 
-    it("connects the digital presence to all four standalone applications via canonical URLs", () => {
+    it("connects the digital presence to all four standalone applications via canonical URLs without exposing internal backend architecture terms", () => {
       expect(ECOSYSTEM_APP_LIST).toHaveLength(4);
       expect(getAppUrl("customer", "/dashboard")).toBe("https://lifesakhi-customer.vercel.app/dashboard");
       expect(getAppUrl("saha", "/login")).toBe("https://lifesakhi-saha.vercel.app/login");
       expect(getAppUrl("partner", "/login")).toBe("https://lifesakhi-partner.vercel.app/login");
       expect(getAppUrl("admin", "/login")).toBe("https://lifesakhi-admin.vercel.app/login");
+
+      const ecosystemSection = fs.readFileSync(
+        path.resolve(__dirname, "../components/site/ConnectedEcosystemSection.tsx"),
+        "utf-8"
+      );
+      expect(ecosystemSection).not.toMatch(/supabase/i);
+      expect(ecosystemSection).not.toMatch(/digital presence/i);
+      expect(ecosystemSection).not.toMatch(/central discovery gateway/i);
     });
   });
 });
